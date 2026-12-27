@@ -3,22 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CBS Physics — স্মার্ট ডিজিটাল কোচিং ও শিক্ষার্থী ব্যবস্থাপনা অ্যাপ</title>
-  <meta name="description" content="CBS Physics হলো বাংলাদেশের শিক্ষক ও শিক্ষার্থীদের জন্য একটি স্মার্ট ডিজিটাল কোচিং ম্যানেজমেন্ট অ্যান্ড্রয়েড অ্যাপ। উপস্থিতি, পরীক্ষার ফলাফল (GPA), মাসিক বেতন, ক্লাস রুটিন, SMS নোটিশ ও স্টুডেন্ট পোর্টাল এক অ্যাপেই।" />
-  <meta name="keywords" content="CBS Physics, CBS Physics App, পদার্থবিজ্ঞান কোচিং অ্যাপ, শিক্ষার্থী ব্যবস্থাপনা, রেজাল্ট অ্যাপ, স্টুডেন্ট পোর্টাল, coaching management app Bangladesh, student attendance result fee app" />
+  <title>CBS Physics — অ্যাপ ডাউনলোড ও স্মার্ট কোচিং পোর্টাল</title>
+  <meta name="description" content="CBS Physics অ্যান্ড্রয়েড অ্যাপ ডাউনলোড করুন। শিক্ষার্থীদের উপস্থিতি, NCTB 5.00 GPA রেজাল্ট, মাসিক বেতন, ক্লাস রুটিন, পরীক্ষার সূচি, SMS নোটিশ ও সহজ রিপোর্ট কার্ড এক অ্যাপেই।" />
+  <meta name="keywords" content="CBS Physics, CBS Physics APK Download, পদার্থবিজ্ঞান কোচিং অ্যাপ, শিক্ষার্থী ব্যবস্থাপনা অ্যাপ, স্টুডেন্ট পোর্টাল, রেজাল্ট অ্যাপ বাংলাদেশ" />
   <meta name="robots" content="index, follow" />
-  <meta property="og:title" content="CBS Physics — স্মার্ট ডিজিটাল কোচিং ও শিক্ষার্থী ব্যবস্থাপনা অ্যাপ" />
-  <meta property="og:description" content="উপস্থিতি, রেজাল্ট ও GPA, মাসিক বেতন, ক্লাস রুটিন, অটো Google Drive ব্যাকআপ এবং সহজ শিক্ষার্থী রিপোর্ট কার্ড এক অ্যাপেই।" />
+  <meta property="og:title" content="CBS Physics — অফিশিয়াল অ্যাপ ডাউনলোড" />
+  <meta property="og:description" content="উপস্থিতি, রেজাল্ট ও GPA, মাসিক বেতন, ক্লাস রুটিন, অটো Google Drive ব্যাকআপ এবং সহজ শিক্ষার্থী রিপোর্ট কার্ড — এখনই ডাউনলোড করুন।" />
+  <meta property="og:image" content="./assets/cbs-physics-icon.png" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="bn_BD" />
   <meta name="theme-color" content="#0D9488" />
+  <link rel="icon" type="image/png" href="./assets/cbs-physics-icon.png" />
+  <link rel="apple-touch-icon" href="./assets/cbs-physics-icon.png" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "CBS Physics",
-    "operatingSystem": "Android",
+    "operatingSystem": "Android 7.0+",
     "applicationCategory": "EducationalApplication",
+    "softwareVersion": "1.0",
+    "fileSize": "22MB",
     "inLanguage": "bn",
     "description": "শিক্ষার্থীদের উপস্থিতি, পরীক্ষার ফলাফল (NCTB 5.00 GPA), মাসিক বেতন, ক্লাস রুটিন, পরীক্ষার সূচি, SMS নোটিশ ও স্টুডেন্ট পোর্টাল ব্যবস্থাপনার স্মার্ট অ্যান্ড্রয়েড অ্যাপ।",
     "offers": {
@@ -35,82 +40,191 @@
   </script>
   <style>
     :root {
-      --bg: #f6f8fb;
+      --bg: #f3f6fb;
       --surface: #ffffff;
-      --text: #16202a;
-      --muted: #51606f;
+      --surface-soft: #f8fafc;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #e2e8f0;
       --teal: #0d9488;
       --blue: #2563eb;
+      --indigo: #4f46e5;
       --violet: #7c3aed;
       --pink: #db2777;
+      --rose: #e11d48;
       --amber: #d97706;
       --green: #16a34a;
       --orange: #ea580c;
+      --sky: #0284c7;
+      --cyan: #0891b2;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Bengali", Roboto, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at top left, rgba(13, 148, 136, 0.12), transparent 36%),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.12), transparent 34%),
+        var(--bg);
       color: var(--text);
       line-height: 1.6;
     }
-    .container { max-width: 960px; margin: 0 auto; padding: 24px 18px 48px; }
-    header {
-      background: linear-gradient(135deg, #0d6e6e 0%, #2563eb 45%, #7c3aed 80%, #db2777 100%);
+    .container { max-width: 980px; margin: 0 auto; padding: 18px 16px 52px; }
+
+    /* Navbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand-logo {
+      width: 40px; height: 40px; border-radius: 12px; object-fit: cover;
+      box-shadow: 0 4px 10px rgba(13, 148, 136, 0.25);
+    }
+    .brand-text {
+      font-size: 21px; font-weight: 900; letter-spacing: 0.3px;
+      background: linear-gradient(90deg, #0f766e, #2563eb, #7c3aed, #db2777, #ea580c);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .nav-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 999px;
+      background: linear-gradient(90deg, #0d9488, #2563eb, #7c3aed);
+      color: #fff; font-weight: 800; font-size: 13px; text-decoration: none;
+      border: 1px solid rgba(255,255,255,0.45);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+      cursor: pointer;
+    }
+    .nav-link {
+      color: var(--text); text-decoration: none; font-size: 13px; font-weight: 700;
+      padding: 8px 10px; border-radius: 10px;
+    }
+    .nav-link:hover { background: #eef2ff; color: var(--blue); }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f766e 0%, #2563eb 42%, #7c3aed 76%, #db2777 100%);
       color: #fff;
-      border-radius: 26px;
-      padding: 40px 26px;
+      border-radius: 28px;
+      padding: 36px 24px 34px;
       text-align: center;
-      box-shadow: 0 14px 34px rgba(37, 99, 235, 0.22);
+      box-shadow: 0 18px 40px rgba(37, 99, 235, 0.24);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-icon {
+      width: 92px; height: 92px; border-radius: 24px; object-fit: cover;
+      border: 3px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.22);
+      margin-bottom: 14px;
     }
     .badge {
       display: inline-block;
       background: rgba(255, 255, 255, 0.2);
       border: 1px solid rgba(255, 255, 255, 0.35);
-      padding: 5px 14px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 14px;
+      padding: 5px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; margin-bottom: 10px;
     }
     h1 {
-      font-size: clamp(32px, 6vw, 48px);
-      font-weight: 900;
-      letter-spacing: 0.5px;
-      margin-bottom: 8px;
+      font-size: clamp(32px, 6.5vw, 50px);
+      font-weight: 900; letter-spacing: 0.4px; margin-bottom: 8px;
     }
-    header p {
-      font-size: 16px;
-      max-width: 640px;
-      margin: 0 auto 24px;
-      opacity: 0.95;
+    .hero-sub {
+      font-size: 16px; max-width: 650px; margin: 0 auto 22px; opacity: 0.96;
+    }
+    .meta-chips {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+      margin-bottom: 24px;
+    }
+    .chip {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 5px 12px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 700;
     }
     .cta-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      justify-content: center;
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;
     }
     .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 22px;
-      border-radius: 999px;
-      text-decoration: none;
-      font-weight: 800;
-      font-size: 15px;
-      transition: transform 0.15s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 48px; padding: 12px 24px; border-radius: 999px;
+      text-decoration: none; font-weight: 800; font-size: 15px; border: none;
+      cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
     .btn:hover { transform: translateY(-2px); }
-    .btn-primary { background: #fff; color: var(--blue); }
-    .btn-whatsapp { background: #22c55e; color: #fff; }
-    h2 {
-      font-size: 22px;
-      margin: 34px 0 14px;
-      font-weight: 800;
-      color: var(--text);
+    .btn-download {
+      background: #ffffff; color: #0f766e;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+      padding: 14px 28px; font-size: 16px;
     }
+    .btn-online {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.72);
+    }
+    .btn-whatsapp {
+      background: #16a34a; color: #ffffff;
+      box-shadow: 0 8px 18px rgba(22, 163, 74, 0.28);
+    }
+    .btn-call { background: #2563eb; color: #ffffff; }
+    .btn-share { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+    .toast {
+      margin-top: 12px; font-size: 13px; font-weight: 700;
+      color: #fef08a; min-height: 20px;
+    }
+
+    /* Section Headings */
+    h2 {
+      font-size: 22px; font-weight: 900; margin: 34px 0 14px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-bar {
+      width: 6px; height: 24px; border-radius: 99px;
+      background: linear-gradient(180deg, var(--teal), var(--blue), var(--violet));
+    }
+
+    /* Download Card */
+    .download-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+    @media (max-width: 720px) {
+      .download-panel { grid-template-columns: 1fr; }
+      .nav-link { display: none; }
+    }
+    .dl-title { font-size: 19px; font-weight: 900; margin-bottom: 6px; }
+    .dl-desc { font-size: 14px; color: var(--muted); margin-bottom: 14px; }
+    .dl-specs {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px;
+      font-size: 13px; display: grid; gap: 6px;
+    }
+    .dl-specs div { display: flex; justify-content: space-between; gap: 10px; }
+    .dl-specs span { color: var(--muted); }
+    .dl-specs strong { color: var(--text); word-break: break-all; text-align: right; }
+
+    /* Feature Grid */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -118,39 +232,57 @@
     }
     .card {
       background: var(--surface);
-      border-radius: 18px;
+      border-radius: 20px;
       padding: 18px;
-      border: 1px solid #e5eaf0;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+      transition: transform 0.15s ease;
     }
-    .card-dot {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 900;
-      font-size: 16px;
-      margin-bottom: 10px;
-      color: #fff;
+    .card:hover { transform: translateY(-2px); }
+    .card-icon {
+      width: 42px; height: 42px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 18px; margin-bottom: 12px; color: #fff;
     }
     .card h3 { font-size: 16px; margin-bottom: 4px; font-weight: 800; }
     .card p { font-size: 14px; color: var(--muted); }
+
+    /* Steps */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .step {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 34px; height: 34px; border-radius: 50%;
+      color: #fff; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step h4 { font-size: 15px; font-weight: 800; margin-bottom: 2px; }
+    .step p { font-size: 13.5px; color: var(--muted); }
+
+    /* Contact Box */
     .contact-box {
       margin-top: 28px;
-      background: var(--surface);
-      border-radius: 20px;
+      background: linear-gradient(135deg, #ecfdf5 0%, #eff6ff 50%, #f5f3ff 100%);
+      border-radius: 22px;
       padding: 22px;
-      border: 1px solid #dbe4ee;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
+      border: 1px solid #cbd5e1;
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 14px;
     }
+    .contact-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
     footer {
-      margin-top: 32px;
+      margin-top: 34px;
       text-align: center;
       font-size: 13px;
       color: var(--muted);
@@ -160,61 +292,175 @@
 </head>
 <body>
   <div class="container">
-    <header>
-      <div class="badge">স্মার্ট ডিজিটাল শিক্ষা ব্যবস্থাপনা • Android</div>
-      <h1>CBS Physics</h1>
-      <p>শিক্ষার্থীদের উপস্থিতি, পরীক্ষার ফলাফল (NCTB 5.00 GPA), মাসিক বেতন, সাপ্তাহিক ক্লাস রুটিন, SMS নোটিশ এবং সহজ স্টুডেন্ট পোর্টাল — সবকিছু এক অ্যাপেই।</p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="tel:01827279210">কল করুন: ০১৮২৭-২৭৯২১০</a>
-        <a class="btn btn-whatsapp" href="https://wa.me/8801827279210?s=t" target="_blank" rel="noopener">WhatsApp-এ যোগাযোগ</a>
+    <nav class="topbar" aria-label="প্রধান নেভিগেশন">
+      <a class="brand-row" href="#top">
+        <img class="brand-logo" src="./assets/cbs-physics-icon.png" alt="CBS Physics লোগো" />
+        <span class="brand-text">CBS Physics</span>
+      </a>
+      <div class="nav-actions">
+        <a class="nav-link" href="#features">সুবিধাসমূহ</a>
+        <a class="nav-link" href="#install">ইনস্টল নিয়ম</a>
+        <a class="nav-link" href="#contact">যোগাযোগ</a>
+        <a class="nav-pill" href="./downloads/CBS-Physics.apk" download="CBS-Physics.apk">ডাউনলোড</a>
       </div>
+    </nav>
+
+    <header class="hero" id="top">
+      <img class="hero-icon" src="./assets/cbs-physics-icon.png" alt="CBS Physics অ্যাপ আইকন" />
+      <div class="badge">স্মার্ট ডিজিটাল শিক্ষা ব্যবস্থাপনা • Android App</div>
+      <h1>CBS Physics</h1>
+      <p class="hero-sub">শিক্ষার্থীদের উপস্থিতি, পরীক্ষার ফলাফল (NCTB 5.00 GPA), মাসিক বেতন, সাপ্তাহিক ক্লাস রুটিন, SMS নোটিশ এবং সহজ স্টুডেন্ট পোর্টাল — সবকিছু এখন এক অ্যাপেই।</p>
+
+      <div class="meta-chips">
+        <span class="chip">ভার্সন ১.০</span>
+        <span class="chip">সাইজ: ২২ MB</span>
+        <span class="chip">Android 7.0+</span>
+        <span class="chip">ফ্রি • কোনো বিজ্ঞাপন নেই</span>
+      </div>
+
+      <div class="cta-row">
+        <a class="btn btn-download" href="./downloads/CBS-Physics.apk" download="CBS-Physics.apk" id="hero-download-btn">
+          ⬇ APK ডাউনলোড করুন (২২ MB)
+        </a>
+        <a class="btn btn-online" href="https://ais-pre-kezgt2f234r7jtycxrd2vd-1050732434905.asia-northeast1.run.app" target="_blank" rel="noopener">
+          অনলাইনে অ্যাপটি দেখুন
+        </a>
+        <button class="btn btn-whatsapp" type="button" id="share-site-btn">
+          লিংক শেয়ার করুন
+        </button>
+      </div>
+      <div class="toast" id="share-toast" role="status" aria-live="polite"></div>
     </header>
 
-    <h2>অ্যাপের প্রধান সুবিধাসমূহ</h2>
-    <div class="grid">
+    <h2><span class="section-bar"></span>সরাসরি ডাউনলোড লিংক ও তথ্য</h2>
+    <section class="download-panel" id="download">
+      <div>
+        <div class="dl-title">CBS Physics অ্যান্ড্রয়েড অ্যাপ (সর্বশেষ সংস্করণ)</div>
+        <p class="dl-desc">নিচের বাটনে চাপ দিলেই আপনার ফোনে সরাসরি <strong>CBS-Physics.apk</strong> ফাইলটি ডাউনলোড হবে। শিক্ষক ও শিক্ষার্থী উভয়ের জন্য একই অ্যাপ ব্যবহার করা যাবে।</p>
+        <div class="cta-row" style="justify-content: flex-start;">
+          <a class="btn btn-whatsapp" href="./downloads/CBS-Physics.apk" download="CBS-Physics.apk">
+            ⬇ এখনই ডাউনলোড (CBS-Physics.apk)
+          </a>
+          <a class="btn btn-share" href="https://ais-pre-kezgt2f234r7jtycxrd2vd-1050732434905.asia-northeast1.run.app" target="_blank" rel="noopener">
+            অ্যাপ প্রিভিউ লিংক
+          </a>
+        </div>
+      </div>
+      <div class="dl-specs">
+        <div><span>অ্যাপের নাম</span><strong>CBS Physics</strong></div>
+        <div><span>প্যাকেজ আইডি</span><strong>com.aistudio.pathshala.kqvrtm</strong></div>
+        <div><span>ভার্সন</span><strong>1.0 (Build 1)</strong></div>
+        <div><span>ফাইল সাইজ</span><strong>২২ MB (APK)</strong></div>
+        <div><span>সাপোর্ট</span><strong>Android 7.0 বা তদূর্ধ্ব</strong></div>
+        <div><span>নিরাপত্তা যাচাই</span><strong>SHA-256: 7161d6a4…076f</strong></div>
+      </div>
+    </section>
+
+    <h2 id="features"><span class="section-bar"></span>অ্যাপের প্রধান সুবিধাসমূহ</h2>
+    <section class="grid">
       <div class="card">
-        <div class="card-dot" style="background: var(--blue);">১</div>
-        <h3>শিক্ষার্থী ও পোর্টাল কার্ড</h3>
-        <p>প্রতিটি শিক্ষার্থীর ইউনিক আইডি (CBS-XXXX) এবং এক ট্যাপে পড়ার মতো বাংলা রিপোর্ট কার্ড।</p>
+        <div class="card-icon" style="background: var(--blue);">১</div>
+        <h3>শিক্ষার্থী ও রিপোর্ট কার্ড</h3>
+        <p>প্রতিটি শিক্ষার্থীর ইউনিক আইডি (CBS-XXXX), সহজ স্টুডেন্ট পোর্টাল ও WhatsApp-এ পড়ার মতো সম্পূর্ণ বাংলা রিপোর্ট কার্ড।</p>
       </div>
       <div class="card">
-        <div class="card-dot" style="background: var(--green);">২</div>
+        <div class="card-icon" style="background: var(--green);">২</div>
         <h3>স্মার্ট উপস্থিতি</h3>
-        <p>দৈনিক হাজিরা, এক ট্যাপে সবাই উপস্থিত, মাসিক উপস্থিতির রিপোর্ট ও অনুপস্থিতি SMS।</p>
+        <p>দৈনিক হাজিরা, এক ট্যাপে সবাই উপস্থিত, মাসিক উপস্থিতির চিত্র ও অনুপস্থিতি SMS নোটিশ।</p>
       </div>
       <div class="card">
-        <div class="card-dot" style="background: var(--amber);">৩</div>
+        <div class="card-icon" style="background: var(--amber);">৩</div>
         <h3>রেজাল্ট ও GPA হিসাব</h3>
         <p>বাংলাদেশ NCTB ৫.০০ স্কেলে স্বয়ংক্রিয় গ্রেড, GPA, মেধাতালিকা ও নম্বরপত্র শেয়ার।</p>
       </div>
       <div class="card">
-        <div class="card-dot" style="background: var(--violet);">৪</div>
+        <div class="card-icon" style="background: var(--violet);">৪</div>
         <h3>বেতন ও রসিদ</h3>
         <p>মাসিক বেতন আদায়, বকেয়া তালিকা, রসিদ তৈরি ও অভিভাবককে SMS রিমাইন্ডার।</p>
       </div>
       <div class="card">
-        <div class="card-dot" style="background: var(--teal);">৫</div>
+        <div class="card-icon" style="background: var(--indigo);">৫</div>
         <h3>ক্লাস রুটিন ও পরীক্ষার সূচি</h3>
         <p>বার ও সময় অনুযায়ী সাপ্তাহিক ক্লাস রুটিন এবং কাস্টম পরীক্ষার তারিখ-সিলেবাস ব্যবস্থাপনা।</p>
       </div>
       <div class="card">
-        <div class="card-dot" style="background: var(--pink);">৬</div>
+        <div class="card-icon" style="background: var(--sky);">৬</div>
         <h3>অটো Google Drive ব্যাকআপ</h3>
         <p>তথ্য নিরাপদ রাখতে সহজ ব্যাকগ্রাউন্ড ব্যাকআপ, রিস্টোর ও CSV/ব্যাকআপ ডাউনলোড।</p>
       </div>
-    </div>
+    </section>
 
-    <div class="contact-box">
-      <div>
-        <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 4px;">শিক্ষকের সাথে যোগাযোগ ও অ্যাপ সংগ্রহ</h3>
-        <p style="font-size: 14px; color: var(--muted);">কল / SMS: <strong>০১৮২৭-২৭৯২১০</strong> • সরাসরি WhatsApp-এ বার্তা পাঠান।</p>
+    <h2 id="install"><span class="section-bar"></span>ফোনে ইনস্টল করার সহজ ৩ ধাপ</h2>
+    <section class="steps">
+      <div class="step">
+        <div class="step-num" style="background: var(--teal);">১</div>
+        <div>
+          <h4>APK ডাউনলোড করুন</h4>
+          <p>ওপরের <strong>APK ডাউনলোড করুন</strong> বাটনে চাপ দিয়ে <strong>CBS-Physics.apk</strong> ফাইলটি ফোনে নামান।</p>
+        </div>
       </div>
-      <a class="btn btn-whatsapp" href="https://wa.me/8801827279210?s=t" target="_blank" rel="noopener">WhatsApp খুলুন</a>
-    </div>
+      <div class="step">
+        <div class="step-num" style="background: var(--blue);">২</div>
+        <div>
+          <h4>ফাইলটি ওপেন করুন</h4>
+          <p>ডাউনলোড শেষ হলে নোটিফিকেশন বা Files অ্যাপ থেকে <strong>CBS-Physics.apk</strong>-এ ট্যাপ করুন।</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num" style="background: var(--violet);">৩</div>
+        <div>
+          <h4>ইনস্টল ও চালু করুন</h4>
+          <p>অনুমতি চাইলে <strong>Allow / Install anyway</strong> দিয়ে ইনস্টল সম্পন্ন করুন ও অ্যাপ চালু করুন।</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="contact-box" id="contact">
+      <div>
+        <h3 style="font-size: 19px; font-weight: 900; margin-bottom: 4px;">শিক্ষকের সাথে যোগাযোগ ও সহায়তা</h3>
+        <p style="font-size: 14px; color: var(--muted);">ডাউনলোড বা লগইনে কোনো সমস্যা হলে সরাসরি কল করুন: <strong>০১৮২৭-২৭৯২১০</strong></p>
+      </div>
+      <div class="contact-actions">
+        <a class="btn btn-call" href="tel:01827279210">কল করুন</a>
+        <a class="btn btn-whatsapp" href="https://wa.me/8801827279210?s=t" target="_blank" rel="noopener">WhatsApp-এ বার্তা</a>
+      </div>
+    </section>
 
     <footer>
-      <p>© CBS Physics • <a href="./privacy-policy.html">গোপনীয়তা নীতি (Privacy Policy)</a></p>
+      <p>© CBS Physics • <a href="./privacy-policy.html">গোপনীয়তা নীতি (Privacy Policy)</a> • <a href="./downloads/CBS-Physics.apk" download="CBS-Physics.apk">সরাসরি APK ডাউনলোড</a></p>
     </footer>
   </div>
+
+  <script>
+    (function () {
+      var shareBtn = document.getElementById("share-site-btn");
+      var toast = document.getElementById("share-toast");
+      function showToast(msg) {
+        if (!toast) return;
+        toast.textContent = msg;
+        setTimeout(function () { toast.textContent = ""; }, 3500);
+      }
+      if (shareBtn) {
+        shareBtn.addEventListener("click", function () {
+          var url = window.location.href;
+          if (navigator.share) {
+            navigator.share({
+              title: "CBS Physics — অ্যাপ ডাউনলোড",
+              text: "CBS Physics অ্যান্ড্রয়েড অ্যাপ ডাউনলোড করুন:",
+              url: url
+            }).catch(function () {});
+          } else if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(function () {
+              showToast("ওয়েবসাইটের লিংক কপি হয়েছে! এখন WhatsApp-এ শেয়ার করুন।");
+            }).catch(function () {
+              showToast("লিংক: " + url);
+            });
+          } else {
+            showToast("লিংক: " + url);
+          }
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
