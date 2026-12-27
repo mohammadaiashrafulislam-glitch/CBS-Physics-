@@ -1,0 +1,6 @@
+{
+  "name": "CBS Physics",
+  "description": "শিক্ষার্থীদের উপস্থিতি, তথ্য সংগ্রহ, পরীক্ষার ফলাফল ও মাসিক বেতন আদায় ব্যবস্থাপনার অ্যাপ।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

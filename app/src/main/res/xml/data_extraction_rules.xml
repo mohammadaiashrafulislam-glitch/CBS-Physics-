@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="cbs_physics_classes_prefs.xml" />
+        <include domain="sharedpref" path="cbs_physics_admission_prefs.xml" />
+        <exclude domain="sharedpref" path="cbs_physics_auth_prefs.xml" />
+        <exclude domain="sharedpref" path="cbs_physics_sms_gateway_prefs.xml" />
+        <exclude domain="sharedpref" path="cbs_physics_auto_backup_prefs.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="cbs_physics_classes_prefs.xml" />
+        <include domain="sharedpref" path="cbs_physics_admission_prefs.xml" />
+        <exclude domain="sharedpref" path="cbs_physics_auth_prefs.xml" />
+        <exclude domain="sharedpref" path="cbs_physics_sms_gateway_prefs.xml" />
+        <exclude domain="sharedpref" path="cbs_physics_auto_backup_prefs.xml" />
+    </device-transfer>
+</data-extraction-rules>

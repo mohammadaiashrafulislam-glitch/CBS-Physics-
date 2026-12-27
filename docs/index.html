@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CBS Physics — স্মার্ট ডিজিটাল কোচিং ও শিক্ষার্থী ব্যবস্থাপনা অ্যাপ</title>
+  <meta name="description" content="CBS Physics হলো বাংলাদেশের শিক্ষক ও শিক্ষার্থীদের জন্য একটি স্মার্ট ডিজিটাল কোচিং ম্যানেজমেন্ট অ্যান্ড্রয়েড অ্যাপ। উপস্থিতি, পরীক্ষার ফলাফল (GPA), মাসিক বেতন, ক্লাস রুটিন, SMS নোটিশ ও স্টুডেন্ট পোর্টাল এক অ্যাপেই।" />
+  <meta name="keywords" content="CBS Physics, CBS Physics App, পদার্থবিজ্ঞান কোচিং অ্যাপ, শিক্ষার্থী ব্যবস্থাপনা, রেজাল্ট অ্যাপ, স্টুডেন্ট পোর্টাল, coaching management app Bangladesh, student attendance result fee app" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:title" content="CBS Physics — স্মার্ট ডিজিটাল কোচিং ও শিক্ষার্থী ব্যবস্থাপনা অ্যাপ" />
+  <meta property="og:description" content="উপস্থিতি, রেজাল্ট ও GPA, মাসিক বেতন, ক্লাস রুটিন, অটো Google Drive ব্যাকআপ এবং সহজ শিক্ষার্থী রিপোর্ট কার্ড এক অ্যাপেই।" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="bn_BD" />
+  <meta name="theme-color" content="#0D9488" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "CBS Physics",
+    "operatingSystem": "Android",
+    "applicationCategory": "EducationalApplication",
+    "inLanguage": "bn",
+    "description": "শিক্ষার্থীদের উপস্থিতি, পরীক্ষার ফলাফল (NCTB 5.00 GPA), মাসিক বেতন, ক্লাস রুটিন, পরীক্ষার সূচি, SMS নোটিশ ও স্টুডেন্ট পোর্টাল ব্যবস্থাপনার স্মার্ট অ্যান্ড্রয়েড অ্যাপ।",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "BDT"
+    },
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "telephone": "+8801827279210",
+      "contactType": "customer support"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --text: #16202a;
+      --muted: #51606f;
+      --teal: #0d9488;
+      --blue: #2563eb;
+      --violet: #7c3aed;
+      --pink: #db2777;
+      --amber: #d97706;
+      --green: #16a34a;
+      --orange: #ea580c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Bengali", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 24px 18px 48px; }
+    header {
+      background: linear-gradient(135deg, #0d6e6e 0%, #2563eb 45%, #7c3aed 80%, #db2777 100%);
+      color: #fff;
+      border-radius: 26px;
+      padding: 40px 26px;
+      text-align: center;
+      box-shadow: 0 14px 34px rgba(37, 99, 235, 0.22);
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: clamp(32px, 6vw, 48px);
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    header p {
+      font-size: 16px;
+      max-width: 640px;
+      margin: 0 auto 24px;
+      opacity: 0.95;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 15px;
+      transition: transform 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { background: #fff; color: var(--blue); }
+    .btn-whatsapp { background: #22c55e; color: #fff; }
+    h2 {
+      font-size: 22px;
+      margin: 34px 0 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 18px;
+      border: 1px solid #e5eaf0;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+    .card-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      margin-bottom: 10px;
+      color: #fff;
+    }
+    .card h3 { font-size: 16px; margin-bottom: 4px; font-weight: 800; }
+    .card p { font-size: 14px; color: var(--muted); }
+    .contact-box {
+      margin-top: 28px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 22px;
+      border: 1px solid #dbe4ee;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    footer a { color: var(--blue); text-decoration: none; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">স্মার্ট ডিজিটাল শিক্ষা ব্যবস্থাপনা • Android</div>
+      <h1>CBS Physics</h1>
+      <p>শিক্ষার্থীদের উপস্থিতি, পরীক্ষার ফলাফল (NCTB 5.00 GPA), মাসিক বেতন, সাপ্তাহিক ক্লাস রুটিন, SMS নোটিশ এবং সহজ স্টুডেন্ট পোর্টাল — সবকিছু এক অ্যাপেই।</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="tel:01827279210">কল করুন: ০১৮২৭-২৭৯২১০</a>
+        <a class="btn btn-whatsapp" href="https://wa.me/8801827279210?s=t" target="_blank" rel="noopener">WhatsApp-এ যোগাযোগ</a>
+      </div>
+    </header>
+
+    <h2>অ্যাপের প্রধান সুবিধাসমূহ</h2>
+    <div class="grid">
+      <div class="card">
+        <div class="card-dot" style="background: var(--blue);">১</div>
+        <h3>শিক্ষার্থী ও পোর্টাল কার্ড</h3>
+        <p>প্রতিটি শিক্ষার্থীর ইউনিক আইডি (CBS-XXXX) এবং এক ট্যাপে পড়ার মতো বাংলা রিপোর্ট কার্ড।</p>
+      </div>
+      <div class="card">
+        <div class="card-dot" style="background: var(--green);">২</div>
+        <h3>স্মার্ট উপস্থিতি</h3>
+        <p>দৈনিক হাজিরা, এক ট্যাপে সবাই উপস্থিত, মাসিক উপস্থিতির রিপোর্ট ও অনুপস্থিতি SMS।</p>
+      </div>
+      <div class="card">
+        <div class="card-dot" style="background: var(--amber);">৩</div>
+        <h3>রেজাল্ট ও GPA হিসাব</h3>
+        <p>বাংলাদেশ NCTB ৫.০০ স্কেলে স্বয়ংক্রিয় গ্রেড, GPA, মেধাতালিকা ও নম্বরপত্র শেয়ার।</p>
+      </div>
+      <div class="card">
+        <div class="card-dot" style="background: var(--violet);">৪</div>
+        <h3>বেতন ও রসিদ</h3>
+        <p>মাসিক বেতন আদায়, বকেয়া তালিকা, রসিদ তৈরি ও অভিভাবককে SMS রিমাইন্ডার।</p>
+      </div>
+      <div class="card">
+        <div class="card-dot" style="background: var(--teal);">৫</div>
+        <h3>ক্লাস রুটিন ও পরীক্ষার সূচি</h3>
+        <p>বার ও সময় অনুযায়ী সাপ্তাহিক ক্লাস রুটিন এবং কাস্টম পরীক্ষার তারিখ-সিলেবাস ব্যবস্থাপনা।</p>
+      </div>
+      <div class="card">
+        <div class="card-dot" style="background: var(--pink);">৬</div>
+        <h3>অটো Google Drive ব্যাকআপ</h3>
+        <p>তথ্য নিরাপদ রাখতে সহজ ব্যাকগ্রাউন্ড ব্যাকআপ, রিস্টোর ও CSV/ব্যাকআপ ডাউনলোড।</p>
+      </div>
+    </div>
+
+    <div class="contact-box">
+      <div>
+        <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 4px;">শিক্ষকের সাথে যোগাযোগ ও অ্যাপ সংগ্রহ</h3>
+        <p style="font-size: 14px; color: var(--muted);">কল / SMS: <strong>০১৮২৭-২৭৯২১০</strong> • সরাসরি WhatsApp-এ বার্তা পাঠান।</p>
+      </div>
+      <a class="btn btn-whatsapp" href="https://wa.me/8801827279210?s=t" target="_blank" rel="noopener">WhatsApp খুলুন</a>
+    </div>
+
+    <footer>
+      <p>© CBS Physics • <a href="./privacy-policy.html">গোপনীয়তা নীতি (Privacy Policy)</a></p>
+    </footer>
+  </div>
+</body>
+</html>

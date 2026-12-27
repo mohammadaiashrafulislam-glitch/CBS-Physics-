@@ -1,0 +1,342 @@
+<resources>
+    <string name="app_name">CBS Physics</string>
+    <string name="app_tagline">শিক্ষার্থী ব্যবস্থাপনা ও হিসাব</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">ড্যাশবোর্ড</string>
+    <string name="nav_students">শিক্ষার্থী</string>
+    <string name="nav_attendance">উপস্থিতি</string>
+    <string name="nav_results">ফলাফল</string>
+    <string name="nav_fees">বেতন</string>
+
+    <!-- Common -->
+    <string name="action_add">যোগ করুন</string>
+    <string name="action_save">সংরক্ষণ করুন</string>
+    <string name="action_cancel">বাতিল</string>
+    <string name="action_edit">সম্পাদনা</string>
+    <string name="action_delete">মুছে ফেলুন</string>
+    <string name="action_share">শেয়ার করুন</string>
+    <string name="action_close">বন্ধ করুন</string>
+    <string name="action_call">কল করুন</string>
+    <string name="action_back">ফিরে যান</string>
+    <string name="action_collect">আদায়</string>
+    <string name="action_receipt">রসিদ</string>
+    <string name="action_view_all">সব দেখুন</string>
+    <string name="action_retry">আবার চেষ্টা করুন</string>
+    <string name="all_classes">সব শ্রেণি</string>
+    <string name="local_storage_badge">ডিভাইসে সংরক্ষিত</string>
+    <string name="confirm_delete_title">মুছে ফেলবেন?</string>
+    <string name="error_generic">কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_greeting">শুভ দিন, শিক্ষক</string>
+    <string name="dashboard_subtitle">আজকের শ্রেণি ও শিক্ষার্থীদের সারসংক্ষেপ</string>
+    <string name="stat_total_students">মোট শিক্ষার্থী</string>
+    <string name="stat_today_attendance">আজকের উপস্থিতি</string>
+    <string name="stat_month_collection">এই মাসের আদায়</string>
+    <string name="stat_pending_dues">বকেয়া বেতন</string>
+    <string name="quick_actions_title">দ্রুত কাজ</string>
+    <string name="quick_add_student">নতুন শিক্ষার্থী</string>
+    <string name="quick_take_attendance">উপস্থিতি নিন</string>
+    <string name="quick_add_result">ফলাফল যোগ</string>
+    <string name="quick_collect_fee">বেতন আদায়</string>
+    <string name="today_attendance_breakdown">আজকের উপস্থিতির চিত্র</string>
+    <string name="pending_dues_spotlight">চলতি মাসের বকেয়া তালিকা</string>
+    <string name="no_pending_dues">অসাধারণ! চলতি মাসে কোনো বকেয়া বেতন নেই।</string>
+
+    <!-- Students -->
+    <string name="search_students_hint">নাম, রোল বা ফোন নম্বর দিয়ে খুঁজুন...</string>
+    <string name="add_student_title">নতুন শিক্ষার্থী নিবন্ধন</string>
+    <string name="edit_student_title">শিক্ষার্থীর তথ্য সম্পাদনা</string>
+    <string name="empty_students_title">এখনও কোনো শিক্ষার্থী যোগ করা হয়নি</string>
+    <string name="empty_students_body">প্রথম শিক্ষার্থী নিবন্ধন করে উপস্থিতি, ফলাফল ও মাসিক বেতন পরিচালনা শুরু করুন।</string>
+    <string name="add_first_student">প্রথম শিক্ষার্থী যোগ করুন</string>
+    <string name="field_full_name">শিক্ষার্থীর পূর্ণ নাম *</string>
+    <string name="field_class">শ্রেণি *</string>
+    <string name="field_section">শাখা</string>
+    <string name="field_roll">রোল নম্বর *</string>
+    <string name="field_gender">লিঙ্গ</string>
+    <string name="field_guardian_name">অভিভাবকের নাম *</string>
+    <string name="field_guardian_phone">অভিভাবকের মোবাইল *</string>
+    <string name="field_address">ঠিকানা</string>
+    <string name="field_dob">জন্ম তারিখ</string>
+    <string name="field_blood_group">রক্তের গ্রুপ</string>
+    <string name="field_monthly_fee">মাসিক বেতন (৳) *</string>
+    <string name="field_admission_date">ভর্তির তারিখ</string>
+    <string name="field_notes">অতিরিক্ত তথ্য / নোট</string>
+    <string name="tab_info">তথ্য</string>
+    <string name="tab_attendance">উপস্থিতি</string>
+    <string name="tab_results">ফলাফল</string>
+    <string name="tab_fees">বেতন</string>
+    <string name="pick_photo">ছবি নির্বাচন</string>
+    <string name="change_photo">ছবি পরিবর্তন</string>
+    <string name="delete_student_confirm">এই শিক্ষার্থীর সকল তথ্য, উপস্থিতি, ফলাফল ও বেতনের রেকর্ড স্থায়ীভাবে মুছে যাবে।</string>
+
+    <!-- Attendance -->
+    <string name="status_present">উপস্থিত</string>
+    <string name="status_absent">অনুপস্থিত</string>
+    <string name="status_late">বিলম্ব</string>
+    <string name="status_excused">ছুটি</string>
+    <string name="status_unmarked">বাকি</string>
+    <string name="mark_all_present">সবাই উপস্থিত</string>
+    <string name="today_label">আজ</string>
+    <string name="attendance_report_title">মাসিক উপস্থিতির রিপোর্ট</string>
+    <string name="empty_attendance_body">উপস্থিতি নিতে প্রথমে শিক্ষার্থী যোগ করুন।</string>
+    <string name="attendance_saved_notice">উপস্থিতি সংরক্ষিত হয়েছে</string>
+
+    <!-- Results -->
+    <string name="add_result_title">পরীক্ষার ফলাফল যোগ করুন</string>
+    <string name="edit_result_title">ফলাফল সম্পাদনা</string>
+    <string name="field_exam_name">পরীক্ষার নাম *</string>
+    <string name="field_subject">বিষয় *</string>
+    <string name="field_obtained_marks">প্রাপ্ত নম্বর *</string>
+    <string name="field_full_marks">পূর্ণমান *</string>
+    <string name="field_exam_date">পরীক্ষার তারিখ</string>
+    <string name="field_remarks">মন্তব্য</string>
+    <string name="empty_results_title">কোনো ফলাফল পাওয়া যায়নি</string>
+    <string name="empty_results_body">শিক্ষার্থীদের বিষয়ের নম্বর যোগ করুন, স্বয়ংক্রিয়ভাবে গ্রেড ও জিপিএ হিসাব হবে।</string>
+    <string name="marksheet_title">শিক্ষার্থীর নম্বরপত্র</string>
+    <string name="share_marksheet">নম্বরপত্র শেয়ার</string>
+
+    <!-- Fees -->
+    <string name="fee_expected">মোট প্রাপ্য</string>
+    <string name="fee_collected">আদায়কৃত</string>
+    <string name="fee_due">বকেয়া</string>
+    <string name="filter_all">সব</string>
+    <string name="filter_paid">পরিশোধিত</string>
+    <string name="filter_partial">আংশিক</string>
+    <string name="filter_due">বকেয়া</string>
+    <string name="collect_fee_title">বেতন আদায়</string>
+    <string name="field_amount">পরিমাণ (৳) *</string>
+    <string name="field_payment_method">পরিশোধের মাধ্যম</string>
+    <string name="field_payment_date">তারিখ</string>
+    <string name="field_receipt_no">রসিদ নম্বর</string>
+    <string name="fee_receipt_title">বেতন আদায়ের রসিদ</string>
+    <string name="share_receipt">রসিদ শেয়ার করুন</string>
+    <string name="empty_fees_body">বেতন আদায় শুরু করতে প্রথমে শিক্ষার্থী নিবন্ধন করুন।</string>
+
+    <!-- SMS -->
+    <string name="action_sms">এসএমএস</string>
+    <string name="sms_composer_title">এসএমএস পাঠান</string>
+    <string name="sms_send_button">এসএমএস অ্যাপে পাঠান</string>
+    <string name="sms_copy_button">কপি</string>
+    <string name="sms_absent_bulk">অনুপস্থিতদের SMS</string>
+    <string name="sms_due_bulk">বকেয়াদের SMS</string>
+    <string name="sms_all_bulk">সবাইকে SMS</string>
+    <string name="sms_to_guardian">অভিভাবককে SMS</string>
+    <string name="sms_message_hint">আপনার বার্তা লিখুন...</string>
+    <string name="sms_no_app_error">এই ডিভাইসে কোনো এসএমএস অ্যাপ পাওয়া যায়নি। বার্তাটি কপি করে পাঠানো যাবে।</string>
+    <string name="sms_no_phone_error">নির্বাচিত শিক্ষার্থীর কোনো মোবাইল নম্বর নেই।</string>
+    <string name="sms_copied">বার্তাটি কপি হয়েছে</string>
+    <string name="sms_helper_note">কোনো বাড়তি অনুমতি ছাড়াই আপনার ফোনের ডিফল্ট এসএমএস অ্যাপের মাধ্যমে বার্তা পাঠানো হবে।</string>
+
+    <!-- Export / Download -->
+    <string name="action_download">ডাউনলোড</string>
+    <string name="export_sheet_title">সকল তথ্য ডাউনলোড</string>
+    <string name="export_helper_note">কোনো বাড়তি অনুমতি ছাড়াই ফোনের স্টোরেজে CSV (Excel) বা JSON ব্যাকআপ হিসেবে সংরক্ষণ করুন।</string>
+    <string name="export_share_summary">সারসংক্ষেপ টেক্সট শেয়ার করুন</string>
+    <string name="export_failed">ফাইলটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="dashboard_export_subtitle">CSV (Excel) ও সম্পূর্ণ JSON ব্যাকআপ ডাউনলোড করুন</string>
+
+    <!-- Online Admission -->
+    <string name="online_admission_title">অনলাইন ভর্তি</string>
+    <string name="dashboard_admission_subtitle">ভর্তি আবেদন ফর্ম, অনুমোদন ও অনলাইন লিংক শেয়ার</string>
+    <string name="admission_tab_form">আবেদন ফর্ম</string>
+    <string name="admission_tab_requests">আবেদনসমূহ</string>
+    <string name="admission_tab_share">অনলাইন শেয়ার</string>
+    <string name="admission_submit_button">আবেদন জমা দিন</string>
+    <string name="admission_approve">অনুমোদন</string>
+    <string name="admission_reject">বাতিল</string>
+    <string name="admission_share_form">ভর্তি ফর্ম শেয়ার করুন</string>
+    <string name="admission_import_button">আবেদন তালিকায় যোগ করুন</string>
+    <string name="admission_cloud_note">সরাসরি ক্লাউড সিঙ্কের জন্য Firebase চালু করা হয়নি; তাই আবেদনগুলো এই ডিভাইসে সংরক্ষিত থাকে এবং WhatsApp, SMS বা নিজস্ব Google Form লিংকের মাধ্যমে অনলাইনে গ্রহণ করা যায়।</string>
+
+    <!-- App Login & Lock -->
+    <string name="auth_setup_title">অ্যাপ অ্যাকাউন্ট সেটআপ</string>
+    <string name="auth_login_title">লগইন করে প্রবেশ করুন</string>
+    <string name="auth_setup_subtitle">অ্যাপের তথ্য সুরক্ষিত রাখতে আপনার জিমেইল আইডি ও একটি আলাদা অ্যাপ পাসওয়ার্ড সেট করুন।</string>
+    <string name="auth_login_subtitle">CBS Physics ড্যাশবোর্ডে প্রবেশ করতে আপনার জিমেইল আইডি ও অ্যাপ পাসওয়ার্ড দিন।</string>
+    <string name="auth_email_label">জিমেইল / ইমেইল আইডি</string>
+    <string name="auth_password_label">অ্যাপ লক পাসওয়ার্ড</string>
+    <string name="auth_confirm_password_label">পাসওয়ার্ড নিশ্চিত করুন</string>
+    <string name="auth_setup_button">অ্যাকাউন্ট তৈরি ও প্রবেশ</string>
+    <string name="auth_login_button">প্রবেশ করুন</string>
+    <string name="auth_security_disclaimer">এটি এই অ্যাপের নিজস্ব লক পাসওয়ার্ড — আপনার আসল জিমেইল পাসওয়ার্ড এখানে দেবেন না।</string>
+    <string name="auth_local_hash_note">পাসওয়ার্ডটি আপনার ডিভাইসে এনক্রিপ্টেড হ্যাশ আকারে নিরাপদে সংরক্ষিত থাকে।</string>
+    <string name="auth_error_invalid_email">সঠিক জিমেইল / ইমেইল আইডি লিখুন।</string>
+    <string name="auth_error_short_password">পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।</string>
+    <string name="auth_error_mismatch">দুটি পাসওয়ার্ড এক নয়।</string>
+    <string name="auth_error_wrong_credentials">জিমেইল আইডি বা পাসওয়ার্ড সঠিক নয়।</string>
+    <string name="action_lock_app">অ্যাপ লক করুন</string>
+    <string name="action_change_password">পাসওয়ার্ড পরিবর্তন</string>
+    <string name="auth_account_section_title">অ্যাকাউন্ট ও নিরাপত্তা</string>
+
+    <!-- Google Drive Backup & Restore -->
+    <string name="drive_backup_title">Google Drive ব্যাকআপ ও রিস্টোর</string>
+    <string name="drive_backup_subtitle">অ্যাপ মুছে গেলেও তথ্য নিরাপদ রাখতে ব্যাকআপ ফাইল Google Drive-এ সংরক্ষণ করুন।</string>
+    <string name="drive_send_button">Google Drive-এ ব্যাকআপ পাঠান</string>
+    <string name="drive_restore_button">ব্যাকআপ থেকে ফিরিয়ে আনুন</string>
+    <string name="drive_folder_link_label">Google Drive ফোল্ডার লিংক</string>
+    <string name="drive_folder_link_hint">https://drive.google.com/drive/folders/...</string>
+    <string name="drive_save_link">সেভ</string>
+    <string name="drive_open_link">খুলুন</string>
+    <string name="drive_link_saved">Google Drive লিংক সংরক্ষিত হয়েছে</string>
+    <string name="drive_open_failed">লিংকটি খোলা যায়নি। সঠিক https:// লিংক দিন।</string>
+    <string name="drive_honest_note">স্বয়ংক্রিয় ব্যাকগ্রাউন্ড Google Drive সিঙ্কের জন্য Google Cloud OAuth সেটআপ প্রয়োজন; এখন এক ট্যাপেই ব্যাকআপ ফাইল Drive-এ সংরক্ষণ ও JSON ফাইল থেকে রিস্টোর করতে পারবেন।</string>
+    <string name="drive_share_failed">ব্যাকআপ শেয়ার করা যায়নি। আবার চেষ্টা করুন।</string>
+
+    <!-- Custom Classes -->
+    <string name="class_add_new">+ নতুন শ্রেণি যোগ করুন</string>
+    <string name="class_manage_button">শ্রেণি</string>
+    <string name="class_manage_title">শ্রেণির তালিকা পরিচালনা</string>
+    <string name="class_add_dialog_title">নতুন শ্রেণি যোগ করুন</string>
+    <string name="class_name_input_label">শ্রেণির নাম</string>
+    <string name="class_name_input_hint">যেমন: এইচএসসি ২০২৭, এসএসসি স্পেশাল, ব্যাচ-ক</string>
+    <string name="class_custom_section">আপনার যোগ করা শ্রেণি</string>
+    <string name="class_default_section">ডিফল্ট শ্রেণি</string>
+    <string name="class_empty_custom">এখনও কোনো নিজস্ব শ্রেণি যোগ করা হয়নি।</string>
+    <string name="class_error_blank">অনুগ্রহ করে শ্রেণির নাম লিখুন।</string>
+    <string name="class_error_duplicate">এই শ্রেণির নাম আগেই তালিকায় আছে।</string>
+
+    <!-- SMS Gateway (bKash Recharge Providers) -->
+    <string name="sms_gateway_title">SMS গেটওয়ে সেটআপ (বিকাশ রিচার্জ)</string>
+    <string name="sms_gateway_setup_cta">বিকাশ রিচার্জ করে অ্যাপ থেকে সরাসরি SMS পাঠান</string>
+    <string name="sms_gateway_setup_btn">সেটআপ</string>
+    <string name="sms_gateway_settings_btn">গেটওয়ে সেটিংস</string>
+    <string name="sms_gateway_send_direct">সরাসরি পাঠান</string>
+    <string name="sms_gateway_send_phone">ফোন SMS</string>
+    <string name="sms_gateway_check_balance">ব্যালেন্স</string>
+    <string name="sms_gateway_provider_label">SMS প্রোভাইডার (বিকাশে রিচার্জযোগ্য)</string>
+    <string name="sms_gateway_api_key_label">API Key / Token *</string>
+    <string name="sms_gateway_sender_id_label">Sender ID</string>
+    <string name="sms_gateway_open_recharge">বিকাশ রিচার্জ / ড্যাশবোর্ড খুলুন</string>
+    <string name="sms_gateway_clear">সংযোগ মুছুন</string>
+    <string name="sms_gateway_saved">SMS গেটওয়ে সংরক্ষিত হয়েছে</string>
+    <string name="sms_gateway_cleared">SMS গেটওয়ে তথ্য মুছে ফেলা হয়েছে</string>
+    <string name="sms_gateway_honest_note">পছন্দের প্রোভাইডারের ওয়েবসাইটে বিকাশ দিয়ে টাকা রিচার্জ করে সেখান থেকে পাওয়া API Key এখানে বসান। অ্যাপ সরাসরি আপনার বিকাশ পিন বা টাকা কাটে না; নিরাপদ HTTPS সংযোগে SMS পাঠায় ও আসল ব্যালেন্স দেখায়।</string>
+
+    <!-- Automatic Google Drive Backup -->
+    <string name="auto_backup_title">অটো Google Drive ব্যাকআপ</string>
+    <string name="auto_backup_subtitle">তথ্য পরিবর্তন হলেই স্বয়ংক্রিয়ভাবে ব্যাকআপ সংরক্ষিত হবে</string>
+    <string name="auto_backup_system_note">Android সিস্টেম ব্যাকআপের মাধ্যমে আপনার ডেটাবেস স্বয়ংক্রিয়ভাবে Google Drive-এ সংরক্ষিত হয় (যদি ফোনের Google Backup চালু থাকে)।</string>
+    <string name="auto_backup_open_system_settings">ফোনের Backup সেটিংস</string>
+    <string name="auto_backup_pick_folder">অটো ফোল্ডার বাছাই</string>
+    <string name="auto_backup_folder_connected">অটো ব্যাকআপ ফোল্ডার সংযুক্ত</string>
+    <string name="auto_backup_script_label">Google Apps Script লিংক (রিয়েল-টাইম Drive)</string>
+    <string name="auto_backup_script_hint">https://script.google.com/macros/s/.../exec</string>
+    <string name="auto_backup_copy_script">কোড কপি</string>
+    <string name="auto_backup_open_script">Apps Script খুলুন</string>
+    <string name="auto_backup_run_now">এখনই ব্যাকআপ করুন</string>
+    <string name="auto_backup_restore_cloud">Drive থেকে রিস্টোর</string>
+    <string name="auto_backup_script_saved">অটো Google Drive লিংক সংরক্ষিত হয়েছে</string>
+
+    <!-- Custom Exam Schedule -->
+    <string name="results_tab_schedule">পরীক্ষার সূচি</string>
+    <string name="results_tab_marksheet">ফলাফল ও মেধাতালিকা</string>
+    <string name="exam_schedule_add_title">নতুন পরীক্ষা যোগ করুন</string>
+    <string name="exam_schedule_edit_title">পরীক্ষা সম্পাদনা করুন</string>
+    <string name="exam_schedule_title_label">পরীক্ষার নাম *</string>
+    <string name="exam_schedule_title_hint">যেমন: সাপ্তাহিক টেস্ট-৩, অধ্যায় ২ কুইজ</string>
+    <string name="exam_schedule_subject_label">বিষয় / টপিক *</string>
+    <string name="exam_schedule_subject_hint">যেমন: পদার্থবিজ্ঞান (ভেক্টর)</string>
+    <string name="exam_schedule_class_label">কোন শ্রেণির জন্য</string>
+    <string name="exam_schedule_full_marks_label">পূর্ণমান / মোট মার্ক *</string>
+    <string name="exam_schedule_date_label">পরীক্ষার তারিখ *</string>
+    <string name="exam_schedule_time_label">পরীক্ষার সময় (ঐচ্ছিক)</string>
+    <string name="exam_schedule_time_hint">যেমন: সকাল ১০:০০ টা</string>
+    <string name="exam_schedule_syllabus_label">সিলেবাস / অধ্যায় / নোট (ঐচ্ছিক)</string>
+    <string name="exam_schedule_syllabus_hint">যেমন: অধ্যায় ১-২ ও গাণিতিক সমস্যা</string>
+    <string name="exam_schedule_empty_title">কোনো পরীক্ষার সূচি নেই</string>
+    <string name="exam_schedule_empty_body">কখন, কোন বিষয়ের ও কত মার্কের পরীক্ষা নিবেন তা নিজের মতো করে যোগ করুন। যখন তখন এডিট করতে পারবেন।</string>
+    <string name="exam_schedule_add_button">নতুন পরীক্ষা যোগ</string>
+    <string name="exam_schedule_action_add_result">ফলাফল যোগ</string>
+    <string name="exam_schedule_action_sms">SMS নোটিশ</string>
+    <string name="exam_schedule_delete_confirm">এই পরীক্ষার সূচিটি তালিকা থেকে মুছে ফেলা হবে।</string>
+    <string name="exam_schedule_validation_error">পরীক্ষার নাম, বিষয়, তারিখ ও সঠিক পূর্ণমান (০-এর বেশি) দিন।</string>
+    <string name="exam_schedule_pick_optional">সেভ করা সূচি থেকে বেছে নিন (ঐচ্ছিক)</string>
+
+    <!-- Student Portal & ID Login -->
+    <string name="auth_mode_teacher">শিক্ষক</string>
+    <string name="auth_mode_student">শিক্ষার্থী</string>
+    <string name="student_login_title">শিক্ষার্থী পোর্টাল</string>
+    <string name="student_login_subtitle">আপনার স্টুডেন্ট আইডি, রোল অথবা মোবাইল নম্বর এবং যাচাইয়ের জন্য রোল/মোবাইলের শেষ ৪ সংখ্যা দিয়ে তথ্য ও রেজাল্ট দেখুন।</string>
+    <string name="student_id_label">আইডি / রোল / মোবাইল নম্বর</string>
+    <string name="student_verify_label">রোল বা মোবাইলের শেষ ৪+ সংখ্যা</string>
+    <string name="student_login_button">আমার তথ্য দেখুন</string>
+    <string name="student_login_error_id">সঠিক স্টুডেন্ট আইডি (যেমন: CBS-0001), রোল অথবা মোবাইল নম্বর লিখুন।</string>
+    <string name="student_login_error_verify">যাচাইয়ের জন্য রোল নম্বর অথবা অভিভাবকের মোবাইলের শেষ ৪+ সংখ্যা লিখুন।</string>
+    <string name="student_login_error_no_data">এই ফোনে এখনও আপনার কোনো তথ্য লোড নেই। শিক্ষকের দেওয়া শিক্ষার্থী কার্ড অথবা Drive লিংক নিচে যোগ করুন।</string>
+    <string name="student_login_error_not_found">এই আইডি, রোল বা মোবাইল নম্বরে কোনো শিক্ষার্থী পাওয়া যায়নি।</string>
+    <string name="student_login_error_verify_mismatch">শিক্ষার্থী পাওয়া গেছে, কিন্তু রোল বা মোবাইলের শেষ ৪+ সংখ্যা মেলেনি। আবার যাচাই করুন।</string>
+    <string name="student_sync_section_title">শিক্ষকের দেওয়া কার্ড / Drive লিংক</string>
+    <string name="student_sync_pick_file">শিক্ষার্থী কার্ড বাছাই করুন</string>
+    <string name="student_sync_drive_label">শিক্ষকের Google Drive লিংক (HTTPS)</string>
+    <string name="student_sync_drive_button">Drive থেকে তথ্য আনুন</string>
+    <string name="student_sync_note">শিক্ষকের ফোনে সরাসরি লগইন হবে। নিজের ফোনে দেখতে শিক্ষকের পাঠানো শিক্ষার্থী কার্ড খুলুন অথবা Google Drive লিংক এখানে বসান।</string>
+    <string name="student_portal_logout">লগআউট</string>
+    <string name="student_portal_refresh">রিফ্রেশ</string>
+    <string name="student_portal_tab_profile">প্রোফাইল</string>
+    <string name="student_portal_tab_results">রেজাল্ট</string>
+    <string name="student_portal_tab_schedule">রুটিন</string>
+    <string name="student_portal_tab_attendance">হাজিরা</string>
+    <string name="student_portal_tab_fees">বেতন</string>
+    <string name="student_id_share_title">স্টুডেন্ট রিপোর্ট ও পোর্টাল কার্ড</string>
+    <string name="student_id_share_report">সম্পূর্ণ রিপোর্ট কার্ড শেয়ার (WhatsApp)</string>
+    <string name="student_id_share_text">শুধু আইডি ও নির্দেশনা শেয়ার</string>
+    <string name="student_id_share_sms">SMS-এ আইডি পাঠান</string>
+    <string name="student_id_share_file">অ্যাপে খোলার শিক্ষার্থী কার্ড পাঠান</string>
+    <string name="student_id_share_desc">শিক্ষার্থী যেন কোনো ফাইল ঝামেলা ছাড়াই সরাসরি WhatsApp-এ নিজের সম্পূর্ণ রিপোর্ট কার্ড পড়তে পারে অথবা CBS Physics অ্যাপে নিজের কার্ড খুলে সব তথ্য দেখতে পারে।</string>
+    <string name="student_portal_open_saved_card">আমার সংরক্ষিত কার্ড খুলুন</string>
+    <string name="student_portal_share_my_report">রিপোর্ট কার্ড শেয়ার</string>
+
+    <!-- Teacher Contact -->
+    <string name="contact_teacher_title">শিক্ষকের সাথে যোগাযোগ</string>
+    <string name="contact_call_label">কল</string>
+    <string name="contact_whatsapp_label">WhatsApp</string>
+
+    <!-- Three-dot Overflow Menu -->
+    <string name="menu_label_short">মেনু</string>
+    <string name="menu_more_options">আরও মেনু</string>
+    <string name="menu_section_pages">প্রধান বিভাগ</string>
+    <string name="menu_section_quick_actions">দ্রুত কাজ</string>
+    <string name="menu_section_settings">সেটিংস ও ব্যাকআপ</string>
+    <string name="menu_section_account">যোগাযোগ ও নিরাপত্তা</string>
+    <string name="menu_item_exam_schedule">পরীক্ষার সূচি / রুটিন</string>
+    <string name="menu_item_online_admission">অনলাইন ভর্তি</string>
+    <string name="menu_item_add_student">নতুন শিক্ষার্থী যোগ</string>
+    <string name="menu_item_add_result">ফলাফল যোগ করুন</string>
+    <string name="menu_item_collect_fee">বেতন গ্রহণ করুন</string>
+    <string name="menu_item_send_sms">SMS পাঠান (বাল্ক / একক)</string>
+    <string name="menu_item_manage_classes">শ্রেণি পরিচালনা</string>
+    <string name="menu_item_sms_gateway">SMS গেটওয়ে (বিকাশ রিচার্জ)</string>
+    <string name="menu_item_backup_export">ডাউনলোড ও Drive ব্যাকআপ</string>
+    <string name="menu_item_teacher_contact">শিক্ষকের সাথে যোগাযোগ</string>
+    <string name="menu_item_lock_app">অ্যাপ লক / লগআউট</string>
+    <string name="menu_item_call_teacher">শিক্ষককে কল করুন</string>
+    <string name="menu_item_whatsapp_teacher">WhatsApp-এ যোগাযোগ</string>
+
+    <!-- Class Routine -->
+    <string name="class_routine_title">ক্লাস রুটিন</string>
+    <string name="class_routine_subtitle">সাপ্তাহিক ক্লাস সময়সূচি যোগ, সম্পাদনা ও শেয়ার করুন</string>
+    <string name="class_routine_add_title">নতুন ক্লাস রুটিন যোগ</string>
+    <string name="class_routine_edit_title">ক্লাস রুটিন সম্পাদনা</string>
+    <string name="class_routine_add_button">রুটিন যোগ</string>
+    <string name="class_routine_day_label">বার বেছে নিন *</string>
+    <string name="class_routine_days_multi_hint">একাধিক বার একসাথে বাছাই করতে পারবেন</string>
+    <string name="class_routine_start_time_label">শুরুর সময় *</string>
+    <string name="class_routine_end_time_label">শেষের সময় (ঐচ্ছিক)</string>
+    <string name="class_routine_subject_label">বিষয় / টপিক *</string>
+    <string name="class_routine_subject_hint">যেমন: পদার্থবিজ্ঞান ১ম পত্র</string>
+    <string name="class_routine_class_label">শ্রেণি / ব্যাচ</string>
+    <string name="class_routine_room_label">রুম / ব্যাচ নং (ঐচ্ছিক)</string>
+    <string name="class_routine_room_hint">যেমন: ব্যাচ-ক, রুম ২</string>
+    <string name="class_routine_note_label">নোট / অধ্যায় (ঐচ্ছিক)</string>
+    <string name="class_routine_empty_title">কোনো ক্লাস রুটিন নেই</string>
+    <string name="class_routine_empty_body">প্রতি সপ্তাহে কখন কোন শ্রেণির কোন বিষয়ের ক্লাস হবে তা এখানে যোগ করুন। শিক্ষার্থীরাও পোর্টালে দেখতে পারবে।</string>
+    <string name="class_routine_delete_confirm">এই ক্লাস রুটিনটি তালিকা থেকে মুছে ফেলা হবে।</string>
+    <string name="class_routine_validation_error">কমপক্ষে ১টি বার, শুরুর সময় ও বিষয়ের নাম দিন।</string>
+    <string name="class_routine_today_badge">আজ</string>
+    <string name="class_routine_share_tooltip">রুটিন SMS / শেয়ার</string>
+    <string name="portal_section_class_routine">সাপ্তাহিক ক্লাস রুটিন</string>
+    <string name="portal_section_exam_schedule">পরীক্ষার সূচি</string>
+</resources>
