@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "WorkspaceMeta": {
+      "title": "WorkspaceMeta",
+      "description": "Metadata for a teacher's CBS Physics cloud workspace.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning teacher."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "description": "Verified email of the teacher account."
+        },
+        "appName": {
+          "type": "string",
+          "description": "Application display name."
+        },
+        "studentCount": {
+          "type": "integer",
+          "description": "Total number of students synced in this workspace."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on each sync."
+        }
+      },
+      "required": ["ownerUid", "appName", "studentCount", "createdAt", "updatedAt"]
+    },
+    "BackupChunk": {
+      "title": "BackupChunk",
+      "description": "Private owner-only backup chunk containing synced coaching records for multi-device teacher restore.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning teacher."
+        },
+        "chunkType": {
+          "type": "string",
+          "enum": ["students", "attendance", "results", "payments", "applications", "schedules", "routines", "classes"],
+          "description": "Type of records stored in this chunk."
+        },
+        "items": {
+          "type": "array",
+          "description": "List of record maps for this chunk."
+        },
+        "customClasses": {
+          "type": "array",
+          "description": "List of custom class names (used when chunkType is classes)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on each update."
+        }
+      },
+      "required": ["ownerUid", "chunkType", "createdAt", "updatedAt"]
+    },
+    "StudentPortalDoc": {
+      "title": "StudentPortalDoc",
+      "description": "Single-student read snapshot keyed by a 64-char SHA-256 hash of (student identifier + verification code) so students can fetch only their own record without listing the collection.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the teacher who owns this student record."
+        },
+        "studentLocalId": {
+          "type": "integer",
+          "description": "Room local ID of the student."
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Student full name."
+        },
+        "displayId": {
+          "type": "string",
+          "description": "Formatted student ID such as CBS-0001."
+        },
+        "className": {
+          "type": "string",
+          "description": "Class or batch name."
+        },
+        "section": {
+          "type": "string",
+          "description": "Section or group name."
+        },
+        "rollNumber": {
+          "type": "string",
+          "description": "Roll number."
+        },
+        "gender": {
+          "type": "string",
+          "description": "Gender label."
+        },
+        "guardianName": {
+          "type": "string",
+          "description": "Guardian full name."
+        },
+        "guardianPhone": {
+          "type": "string",
+          "description": "Guardian mobile number."
+        },
+        "address": {
+          "type": "string",
+          "description": "Home address."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "Date of birth string."
+        },
+        "bloodGroup": {
+          "type": "string",
+          "description": "Blood group."
+        },
+        "monthlyFee": {
+          "type": "number",
+          "description": "Monthly coaching fee amount."
+        },
+        "admissionDate": {
+          "type": "string",
+          "description": "Admission date string."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional teacher notes."
+        },
+        "attendanceList": {
+          "type": "array",
+          "description": "Attendance entries belonging only to this student."
+        },
+        "resultsList": {
+          "type": "array",
+          "description": "Exam result entries belonging only to this student."
+        },
+        "paymentsList": {
+          "type": "array",
+          "description": "Fee payment entries belonging only to this student."
+        },
+        "examSchedulesList": {
+          "type": "array",
+          "description": "Upcoming exam schedules relevant to the student."
+        },
+        "classRoutinesList": {
+          "type": "array",
+          "description": "Class routines relevant to the student."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on each sync."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "studentLocalId",
+        "studentName",
+        "displayId",
+        "className",
+        "rollNumber",
+        "monthlyFee",
+        "attendanceList",
+        "resultsList",
+        "paymentsList",
+        "examSchedulesList",
+        "classRoutinesList",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentFeedback": {
+      "title": "StudentFeedback",
+      "description": "Feedback or complaint submitted by a student or guardian to the owning teacher's workspace inbox.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "description": "Firebase Auth UID of the teacher receiving feedback." },
+        "studentLocalId": { "type": "integer", "description": "Student Room ID." },
+        "studentDisplayId": { "type": "string", "description": "Formatted CBS-XXXX student ID." },
+        "studentName": { "type": "string", "description": "Student full name." },
+        "className": { "type": "string", "description": "Student class name." },
+        "rollNumber": { "type": "string", "description": "Student roll number." },
+        "senderName": { "type": "string", "description": "Optional name of sender (guardian or student)." },
+        "senderPhone": { "type": "string", "description": "Optional phone number for teacher follow-up." },
+        "senderType": { "type": "string", "enum": ["student", "guardian"], "description": "Whether sent by student or guardian." },
+        "category": { "type": "string", "description": "Feedback category label." },
+        "message": { "type": "string", "description": "Feedback body text." },
+        "rating": { "type": "integer", "description": "Optional 0-5 star rating." },
+        "status": { "type": "string", "enum": ["new", "read", "replied"], "description": "Inbox triage status." },
+        "teacherReply": { "type": "string", "description": "Optional teacher reply note." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp." }
+      },
+      "required": [
+        "ownerUid", "studentLocalId", "studentDisplayId", "studentName",
+        "className", "rollNumber", "senderType", "category",
+        "message", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "AdmissionApplication": {
+      "title": "AdmissionApplication",
+      "description": "Online admission application submitted by a prospective student or guardian directly from the app; readable by the applicant and the authorized teacher, managed only by the authorized teacher.",
+      "type": "object",
+      "properties": {
+        "applicationCode": { "type": "string", "description": "Unique admission code matching document ID (e.g., ADM-2612-1234)." },
+        "applicantUid": { "type": "string", "description": "Firebase Auth UID of the submitting student/guardian." },
+        "fullName": { "type": "string", "description": "Student full name." },
+        "className": { "type": "string", "description": "Target class or batch." },
+        "section": { "type": "string", "description": "Optional section or group." },
+        "gender": { "type": "string", "description": "Student gender label." },
+        "guardianName": { "type": "string", "description": "Guardian full name." },
+        "guardianPhone": { "type": "string", "description": "Guardian or student phone number." },
+        "address": { "type": "string", "description": "Current address." },
+        "dateOfBirth": { "type": "string", "description": "Optional date of birth." },
+        "bloodGroup": { "type": "string", "description": "Optional blood group." },
+        "previousSchool": { "type": "string", "description": "Optional previous school or college." },
+        "notes": { "type": "string", "description": "Optional student notes." },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"], "description": "Admission review status." },
+        "assignedRoll": { "type": "string", "description": "Roll number assigned by the teacher on approval." },
+        "monthlyFee": { "type": "number", "description": "Monthly coaching fee set by the teacher on approval." },
+        "teacherNote": { "type": "string", "description": "Optional note from the teacher." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp." }
+      },
+      "required": [
+        "applicationCode", "applicantUid", "fullName", "className",
+        "guardianName", "guardianPhone", "status", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workspaces/{ownerUid}": {
+      "schema": { "$ref": "#/entities/WorkspaceMeta" },
+      "description": "Teacher-private workspace metadata document."
+    },
+    "/workspaces/{ownerUid}/backup/{chunkId}": {
+      "schema": { "$ref": "#/entities/BackupChunk" },
+      "description": "Teacher-private full backup chunks for multi-device restore."
+    },
+    "/studentPortals/{lookupHash}": {
+      "schema": { "$ref": "#/entities/StudentPortalDoc" },
+      "description": "Single-student portal lookup documents keyed by SHA-256 hash; listing is completely disabled."
+    },
+    "/workspaces/{ownerUid}/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/StudentFeedback" },
+      "description": "Student and guardian feedback inbox; signed-in users may create validated entries, only the owning teacher may read, list, update, or delete."
+    },
+    "/admissionApplications/{applicationCode}": {
+      "schema": { "$ref": "#/entities/AdmissionApplication" },
+      "description": "Online admission inbox; signed-in students/guardians can create and read their own applications, while only the authorized teacher can list all, approve/reject, or delete."
+    }
+  }
+}

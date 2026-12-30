@@ -26,11 +26,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.HowToReg
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,16 +86,21 @@ fun AppAuthScreen(
     initialTab: Int = 0,
     incomingVersion: Int = 0,
     incomingStudentNotice: String? = null,
+    incomingTeacherNotice: String? = null,
     incomingPrefillId: String? = null,
     onUnlocked: () -> Unit,
-    onStudentAuthenticated: (StudentPortalSession) -> Unit = {}
+    onStudentAuthenticated: (StudentPortalSession) -> Unit = {},
+    onOpenOnlineAdmission: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
 
     var authModeTab by remember(initialTab, incomingVersion) { mutableIntStateOf(initialTab) } // 0 = Teacher, 1 = Student
-    val isAccountCreated = remember { AppAuthManager.hasAccount(context) }
+    val isAccountCreated = remember {
+        AppAuthManager.hasAccount(context) &&
+            AppAuthManager.isAuthorizedTeacherEmail(AppAuthManager.getEmail(context))
+    }
     var email by remember { mutableStateOf(if (isAccountCreated) AppAuthManager.getEmail(context) else "") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -109,6 +117,10 @@ fun AppAuthScreen(
         val trimmedEmail = email.trim()
         if (!AppAuthManager.isValidEmail(trimmedEmail)) {
             errorMessage = context.getString(R.string.auth_error_invalid_email)
+            return@submit
+        }
+        if (!AppAuthManager.isAuthorizedTeacherEmail(trimmedEmail)) {
+            errorMessage = context.getString(R.string.auth_error_teacher_only)
             return@submit
         }
 
@@ -178,36 +190,38 @@ fun AppAuthScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // App Brand Mark
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                shadowElevation = 4.dp,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(84.dp)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Image(
-                    painter = painterResource(R.drawable.app_icon_foreground),
-                    contentDescription = stringResource(R.string.app_name),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    shadowElevation = 4.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(84.dp)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.app_icon_foreground),
+                        contentDescription = stringResource(R.string.app_name),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    ColorfulBrandTitle(
+                        text = stringResource(R.string.app_name),
+                        fontSize = 30.sp,
+                        showAccentBar = true,
+                        centered = true
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.app_tagline),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                ColorfulBrandTitle(
-                    text = stringResource(R.string.app_name),
-                    fontSize = 30.sp,
-                    showAccentBar = true,
-                    centered = true
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.app_tagline),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
             Spacer(Modifier.height(4.dp))
 
             // Login / Setup Card
@@ -283,6 +297,22 @@ fun AppAuthScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (!incomingTeacherNotice.isNullOrBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.72f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp)
+                            ) {
+                                Text(
+                                    text = incomingTeacherNotice,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                                )
+                            }
+                        }
                     }
 
                     // Disclaimer emphasizing separate app lock password (NOT real Google password)
@@ -463,6 +493,32 @@ fun AppAuthScreen(
                     }
                     }
                 }
+            }
+
+            OutlinedButton(
+                onClick = onOpenOnlineAdmission,
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = IconEmerald.copy(alpha = 0.09f),
+                    contentColor = IconEmerald
+                ),
+                border = androidx.compose.foundation.BorderStroke(1.2.dp, IconEmerald.copy(alpha = 0.55f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .testTag("open_public_admission_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.HowToReg,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.open_public_admission_cta),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1
+                )
             }
 
             if (authModeTab == 0) {

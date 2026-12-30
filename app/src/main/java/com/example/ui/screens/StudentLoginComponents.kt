@@ -18,8 +18,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -27,8 +29,10 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -44,6 +48,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -52,8 +58,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import android.net.Uri
 import com.example.R
+import com.example.ui.components.ShareHelper
 import com.example.ui.components.TeacherContactCard
+import com.example.ui.theme.IconEmerald
+import com.example.ui.theme.IconGreen
+import com.example.ui.theme.IconRoyalBlue
+import com.example.ui.theme.IconSky
 import com.example.util.AutoBackupManager
 import com.example.util.ExportGenerator
 import com.example.util.FullBackupPayload
@@ -61,8 +73,23 @@ import com.example.util.StudentLookupResult
 import com.example.util.displayStudentId
 import com.example.util.findStudentForLogin
 import com.example.util.toBengaliDigits
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudQueue
+import androidx.credentials.CredentialManager
+import com.example.data.cloud.CloudSyncRepository
+import com.example.data.cloud.attemptAutoGoogleSignIn
+import com.example.data.cloud.friendlyCloudErrorBn
+import com.example.data.cloud.onGoogleSignInClicked
+import com.example.data.cloud.signOutFromGoogle
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.example.ui.PathshalaUiState
+import com.example.util.normalizeStudentPhoneDigits
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -71,6 +98,13 @@ object StudentPortalLocalStore {
     private const val KEY_DRIVE_URL = "student_portal_drive_url"
     private const val KEY_SOURCE_LABEL = "student_portal_source_label"
     private const val CACHE_FILE = "student_portal_cache.json"
+
+    private const val KEY_ACTIVE_SESSION_ACTIVE = "active_student_session_active"
+    private const val KEY_ACTIVE_SESSION_SOURCE = "active_student_session_source"
+    private const val KEY_ACTIVE_SESSION_DRIVE_URL = "active_student_session_drive_url"
+    private const val KEY_ACTIVE_SESSION_CLOUD_HASH = "active_student_session_cloud_hash"
+    private const val KEY_ACTIVE_SESSION_OWNER_UID = "active_student_session_owner_uid"
+    private const val ACTIVE_SESSION_FILE = "active_student_session.json"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -104,6 +138,72 @@ object StudentPortalLocalStore {
         runCatching { File(context.applicationContext.filesDir, CACHE_FILE).delete() }
         prefs(context).edit().remove(KEY_SOURCE_LABEL).apply()
     }
+
+    /**
+     * Persists the authenticated student session on disk so the student remains logged in
+     * across app restarts until they explicitly tap Logout.
+     */
+    fun saveActiveStudentSession(context: Context, session: StudentPortalSession) {
+        runCatching {
+            val singleState = PathshalaUiState(
+                students = listOf(session.student),
+                attendance = session.attendance.filter { it.studentId == session.student.id },
+                results = session.results.filter { it.studentId == session.student.id },
+                payments = session.payments.filter { it.studentId == session.student.id },
+                examSchedules = session.examSchedules,
+                classRoutines = session.classRoutines,
+                customClasses = listOfNotNull(session.student.className.takeIf { it.isNotBlank() })
+            )
+            val json = ExportGenerator.buildSingleStudentPortalJson(session.student, singleState)
+            File(context.applicationContext.filesDir, ACTIVE_SESSION_FILE)
+                .writeText(json, Charsets.UTF_8)
+            prefs(context).edit()
+                .putBoolean(KEY_ACTIVE_SESSION_ACTIVE, true)
+                .putString(KEY_ACTIVE_SESSION_SOURCE, session.sourceLabelBn)
+                .putString(KEY_ACTIVE_SESSION_DRIVE_URL, session.refreshDriveUrl.orEmpty())
+                .putString(KEY_ACTIVE_SESSION_CLOUD_HASH, session.refreshCloudHash.orEmpty())
+                .putString(KEY_ACTIVE_SESSION_OWNER_UID, session.teacherOwnerUid.orEmpty())
+                .commit()
+        }
+    }
+
+    fun loadActiveStudentSession(context: Context): StudentPortalSession? {
+        val p = prefs(context)
+        if (!p.getBoolean(KEY_ACTIVE_SESSION_ACTIVE, false)) return null
+        val file = File(context.applicationContext.filesDir, ACTIVE_SESSION_FILE)
+        if (!file.exists()) return null
+        val text = runCatching { file.readText(Charsets.UTF_8) }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: return null
+        val payload = ExportGenerator.parseFullBackupJson(text).getOrNull() ?: return null
+        val student = payload.students.firstOrNull() ?: return null
+        val source = p.getString(KEY_ACTIVE_SESSION_SOURCE, "").orEmpty().ifBlank { "সংরক্ষিত সেশন" }
+        val driveUrl = p.getString(KEY_ACTIVE_SESSION_DRIVE_URL, "").orEmpty().ifBlank { null }
+        val cloudHash = p.getString(KEY_ACTIVE_SESSION_CLOUD_HASH, "").orEmpty().ifBlank { null }
+        val ownerUid = p.getString(KEY_ACTIVE_SESSION_OWNER_UID, "").orEmpty().ifBlank { null }
+        return StudentPortalSession(
+            student = student,
+            attendance = payload.attendance,
+            results = payload.results,
+            payments = payload.payments,
+            examSchedules = payload.examSchedules,
+            classRoutines = payload.classRoutines,
+            sourceLabelBn = source,
+            refreshDriveUrl = driveUrl,
+            refreshCloudHash = cloudHash,
+            teacherOwnerUid = ownerUid
+        )
+    }
+
+    fun clearActiveStudentSession(context: Context) {
+        runCatching { File(context.applicationContext.filesDir, ACTIVE_SESSION_FILE).delete() }
+        prefs(context).edit()
+            .putBoolean(KEY_ACTIVE_SESSION_ACTIVE, false)
+            .remove(KEY_ACTIVE_SESSION_SOURCE)
+            .remove(KEY_ACTIVE_SESSION_DRIVE_URL)
+            .remove(KEY_ACTIVE_SESSION_CLOUD_HASH)
+            .remove(KEY_ACTIVE_SESSION_OWNER_UID)
+            .commit()
+    }
 }
 
 @Composable
@@ -119,31 +219,35 @@ fun StudentIdLoginForm(
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val cloudRepo = remember(context) { CloudSyncRepository(context) }
+
+    var cloudUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    var isCloudSigningIn by remember { mutableStateOf(false) }
+
+    DisposableEffect(Unit) {
+        val listener = FirebaseAuth.AuthStateListener { auth -> cloudUser = auth.currentUser }
+        Firebase.auth.addAuthStateListener(listener)
+        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+    }
+
+    LaunchedEffect(Unit) {
+        if (Firebase.auth.currentUser == null) {
+            attemptAutoGoogleSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                scope = scope,
+                onAuthSuccess = { cloudUser = Firebase.auth.currentUser },
+                onUnauthenticated = {}
+            )
+        }
+    }
 
     var idText by remember { mutableStateOf(incomingPrefillId.orEmpty()) }
     var verifyText by remember { mutableStateOf("") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var statusMsg by remember { mutableStateOf<String?>(incomingStudentNotice) }
     var isSyncing by remember { mutableStateOf(false) }
-
-    var driveUrl by remember {
-        mutableStateOf(
-            StudentPortalLocalStore.getDriveUrl(context)
-                .ifBlank { AutoBackupManager.loadState(context).appsScriptUrl }
-        )
-    }
-    var externalPayload by remember(incomingVersion) {
-        mutableStateOf<FullBackupPayload?>(
-            StudentPortalLocalStore.loadCachedPayloadJson(context)?.let {
-                ExportGenerator.parseFullBackupJson(it).getOrNull()
-            }
-        )
-    }
-    var externalSourceLabel by remember(incomingVersion) {
-        mutableStateOf(
-            StudentPortalLocalStore.getSourceLabel(context).ifBlank { "শিক্ষার্থী কার্ড" }
-        )
-    }
 
     LaunchedEffect(incomingVersion, incomingStudentNotice, incomingPrefillId) {
         if (!incomingStudentNotice.isNullOrBlank()) {
@@ -156,134 +260,83 @@ fun StudentIdLoginForm(
     }
 
     val localStudentCount = localPayload?.students?.size ?: 0
-    val externalStudentCount = externalPayload?.students?.size ?: 0
-    val hasAnyData = localStudentCount > 0 || externalStudentCount > 0
-
-    // Auto-open sync options whenever this device has no student records yet
-    var showSyncOptions by remember(hasAnyData, isDataLoaded) {
-        mutableStateOf(isDataLoaded && !hasAnyData)
-    }
-
-    val filePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        isSyncing = true
-        errorMsg = null
-        statusMsg = null
-        scope.launch {
-            val readResult = ExportGenerator.readTextFromUri(context, uri)
-            val text = readResult.getOrNull()
-            if (text == null) {
-                isSyncing = false
-                errorMsg = readResult.exceptionOrNull()?.message ?: "ফাইলটি পড়া যায়নি।"
-                return@launch
-            }
-            val parsed = withContext(Dispatchers.Default) {
-                ExportGenerator.parseFullBackupJson(text)
-            }
-            isSyncing = false
-            parsed.onSuccess { payload ->
-                if (payload.students.isEmpty()) {
-                    errorMsg = "এই কার্ডে কোনো শিক্ষার্থীর তথ্য পাওয়া যায়নি।"
-                } else {
-                    withContext(Dispatchers.IO) {
-                        StudentPortalLocalStore.saveCachedPayloadJson(
-                            context = context,
-                            jsonText = text,
-                            sourceLabel = "শিক্ষার্থী কার্ড"
-                        )
-                    }
-                    externalPayload = payload
-                    externalSourceLabel = "শিক্ষার্থী কার্ড"
-                    if (payload.students.size == 1) {
-                        val single = payload.students.first()
-                        idText = single.displayStudentId()
-                        onStudentAuthenticated(
-                            StudentPortalSession(
-                                student = single,
-                                attendance = payload.attendance,
-                                results = payload.results,
-                                payments = payload.payments,
-                                examSchedules = payload.examSchedules,
-                                classRoutines = payload.classRoutines,
-                                sourceLabelBn = "শিক্ষার্থী কার্ড",
-                                refreshDriveUrl = driveUrl.trim().takeIf { AutoBackupManager.isValidHttpsUrl(it) }
-                            )
-                        )
-                    } else {
-                        statusMsg = "শিক্ষার্থীদের তালিকা লোড হয়েছে (${payload.students.size.toBengaliDigits()} জন)। এখন আপনার আইডি/রোল ও মোবাইলের শেষ ৪ সংখ্যা দিয়ে লগইন করুন।"
-                    }
-                }
-            }.onFailure { err ->
-                errorMsg = err.message ?: "এটি সঠিক CBS Physics শিক্ষার্থী কার্ড নয়।"
-            }
-        }
-    }
+    val hasCloudSession = cloudUser != null
 
     val handleStudentLogin: () -> Unit = login@{
         focusManager.clearFocus()
         errorMsg = null
         statusMsg = null
 
-        val cleanId = idText.trim()
-        val cleanVerify = verifyText.trim()
-        if (cleanId.isEmpty()) {
+        val cleanMobile = idText.trim()
+        val cleanRoll = verifyText.trim()
+        val mobileDigits = normalizeStudentPhoneDigits(cleanMobile)
+        if (cleanMobile.isEmpty() || mobileDigits.length < 7) {
             errorMsg = context.getString(R.string.student_login_error_id)
             return@login
         }
-        if (cleanVerify.isEmpty()) {
+        if (cleanRoll.isEmpty()) {
             errorMsg = context.getString(R.string.student_login_error_verify)
             return@login
         }
 
-        // Prefer fresh on-device Room DB when available, then imported student card / Drive snapshot
-        val candidateSources = buildList<Triple<FullBackupPayload, String, String?>> {
-            if (localPayload != null && localPayload.students.isNotEmpty()) {
-                add(Triple(localPayload, "এই ডিভাইস", null))
-            }
-            if (externalPayload != null && externalPayload!!.students.isNotEmpty()) {
-                val url = driveUrl.trim().takeIf {
-                    externalSourceLabel == "Drive সিঙ্ক" && AutoBackupManager.isValidHttpsUrl(it)
-                }
-                add(Triple(externalPayload!!, externalSourceLabel, url))
-            }
-        }
-
-        if (candidateSources.isEmpty()) {
-            errorMsg = context.getString(R.string.student_login_error_no_data)
-            showSyncOptions = true
-            return@login
-        }
-
-        var sawVerificationMismatch = false
-        for ((payload, label, refreshUrl) in candidateSources) {
-            when (val result = findStudentForLogin(payload.students, cleanId, cleanVerify)) {
+        // Check on-device Room DB first (when teacher device already holds records)
+        if (localPayload != null && localPayload.students.isNotEmpty()) {
+            when (val result = findStudentForLogin(localPayload.students, cleanMobile, cleanRoll)) {
                 is StudentLookupResult.Matched -> {
                     onStudentAuthenticated(
                         StudentPortalSession(
                             student = result.student,
-                            attendance = payload.attendance,
-                            results = payload.results,
-                            payments = payload.payments,
-                            examSchedules = payload.examSchedules,
-                            classRoutines = payload.classRoutines,
-                            sourceLabelBn = label,
-                            refreshDriveUrl = refreshUrl
+                            attendance = localPayload.attendance,
+                            results = localPayload.results,
+                            payments = localPayload.payments,
+                            examSchedules = localPayload.examSchedules,
+                            classRoutines = localPayload.classRoutines,
+                            sourceLabelBn = "এই ডিভাইস",
+                            refreshDriveUrl = null
                         )
                     )
                     return@login
                 }
-                StudentLookupResult.VerificationFailed -> sawVerificationMismatch = true
-                StudentLookupResult.NotFound -> Unit
+                StudentLookupResult.VerificationFailed -> {
+                    if (!hasCloudSession) {
+                        errorMsg = context.getString(R.string.student_login_error_verify_mismatch)
+                        return@login
+                    }
+                }
+                StudentLookupResult.NotFound -> {
+                    if (!hasCloudSession) {
+                        errorMsg = context.getString(R.string.student_login_error_not_found)
+                        return@login
+                    }
+                }
             }
         }
 
-        errorMsg = if (sawVerificationMismatch) {
-            context.getString(R.string.student_login_error_verify_mismatch)
-        } else {
-            context.getString(R.string.student_login_error_not_found)
+        // Direct Firebase Cloud lookup (strictly verifies mobile number AND roll number)
+        if (hasCloudSession) {
+            isSyncing = true
+            statusMsg = "ক্লাউড সার্ভার থেকে আপনার তথ্য খোঁজা হচ্ছে..."
+            scope.launch {
+                val cloudRes = cloudRepo.fetchStudentPortal(cleanMobile, cleanRoll)
+                val session = cloudRes.getOrNull()
+                isSyncing = false
+                if (session != null) {
+                    statusMsg = null
+                    onStudentAuthenticated(session)
+                } else {
+                    statusMsg = null
+                    val cloudErr = cloudRes.exceptionOrNull()
+                    errorMsg = if (cloudErr != null) {
+                        friendlyCloudErrorBn(cloudErr)
+                    } else {
+                        "এই মোবাইল নম্বর ও রোল নম্বরের মিল পাওয়া যায়নি। সঠিক তথ্য দিয়ে আবার চেষ্টা করুন অথবা শিক্ষকের সাথে যোগাযোগ করুন।"
+                    }
+                }
+            }
+            return@login
         }
+
+        errorMsg = "প্রবেশ করতে প্রথমে উপরের Google বাটনে ট্যাপ করে সংযুক্ত হোন, তারপর আপনার নিবন্ধিত মোবাইল নম্বর ও রোল নম্বর দিন।"
     }
 
     Column(
@@ -303,12 +356,12 @@ fun StudentIdLoginForm(
             )
         }
 
-        // Clear live readiness indicator so students immediately know if data is available on this phone
+        // Clear live readiness indicator
         if (isDataLoaded) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (hasAnyData) {
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                color = if (localStudentCount > 0 || hasCloudSession) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                 } else {
                     MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f)
                 },
@@ -320,12 +373,16 @@ fun StudentIdLoginForm(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        imageVector = if (hasAnyData) Icons.Outlined.CheckCircle else Icons.Outlined.Info,
+                        imageVector = when {
+                            hasCloudSession -> Icons.Outlined.CloudDone
+                            localStudentCount > 0 -> Icons.Outlined.CheckCircle
+                            else -> Icons.Outlined.CloudQueue
+                        },
                         contentDescription = null,
-                        tint = if (hasAnyData) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onTertiaryContainer
+                        tint = when {
+                            hasCloudSession -> IconEmerald
+                            localStudentCount > 0 -> MaterialTheme.colorScheme.primary
+                            else -> IconRoyalBlue
                         },
                         modifier = Modifier.size(18.dp)
                     )
@@ -333,19 +390,90 @@ fun StudentIdLoginForm(
                         text = when {
                             localStudentCount > 0 ->
                                 "এই ফোনে ${localStudentCount.toBengaliDigits()} জন শিক্ষার্থীর তথ্য প্রস্তুত আছে।"
-                            externalStudentCount > 0 ->
-                                "$externalSourceLabel থেকে ${externalStudentCount.toBengaliDigits()} জন শিক্ষার্থীর তথ্য লোড আছে।"
+                            hasCloudSession ->
+                                "সংযুক্ত আছেন (${cloudUser?.email ?: "Google"})। এখন আপনার মোবাইল নম্বর ও রোল নম্বর দিন।"
                             else ->
-                                "এই ফোনে এখনও আপনার কোনো তথ্য লোড হয়নি — নিচ থেকে শিক্ষার্থী কার্ড বা Drive লিংক যোগ করুন।"
+                                "আপনার তথ্য দেখতে নিচে Google দিয়ে একবার সংযুক্ত হোন।"
                         },
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                        color = if (hasAnyData) {
+                        color = if (localStudentCount > 0 || hasCloudSession) {
                             MaterialTheme.colorScheme.onPrimaryContainer
                         } else {
                             MaterialTheme.colorScheme.onTertiaryContainer
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (hasCloudSession) {
+                        TextButton(
+                            onClick = {
+                                signOutFromGoogle(
+                                    credentialManager = credentialManager,
+                                    scope = scope,
+                                    onSignOutComplete = { cloudUser = null }
+                                )
+                            }
+                        ) {
+                            Text("পরিবর্তন", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!hasCloudSession && localStudentCount == 0) {
+            Button(
+                onClick = {
+                    isCloudSigningIn = true
+                    errorMsg = null
+                    statusMsg = null
+                    onGoogleSignInClicked(
+                        context = context,
+                        credentialManager = credentialManager,
+                        scope = scope,
+                        onAuthSuccess = {
+                            isCloudSigningIn = false
+                            cloudUser = Firebase.auth.currentUser
+                            statusMsg = "সংযুক্ত হয়েছে! এখন আপনার নিবন্ধিত মোবাইল নম্বর ও রোল নম্বর দিয়ে 'আমার তথ্য দেখুন' চাপুন।"
+                        },
+                        onAuthError = { msg ->
+                            isCloudSigningIn = false
+                            errorMsg = msg
+                        },
+                        onAuthCancelled = {
+                            isCloudSigningIn = false
                         }
                     )
+                },
+                enabled = !isCloudSigningIn && !isSyncing,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = IconRoyalBlue,
+                    contentColor = Color.White
+                ),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("student_google_signin_button")
+            ) {
+                if (isCloudSigningIn) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.CloudDone,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
                 }
+                Text(
+                    text = if (isCloudSigningIn) "সংযুক্ত হচ্ছে..." else "Google দিয়ে ক্লাউডে সংযুক্ত হোন",
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 
@@ -356,11 +484,11 @@ fun StudentIdLoginForm(
                 errorMsg = null
             },
             label = { Text(stringResource(R.string.student_id_label)) },
-            placeholder = { Text("CBS-0001 / রোল / 017...") },
-            leadingIcon = { Icon(Icons.Outlined.Badge, contentDescription = null) },
+            placeholder = { Text("017XXXXXXXX") },
+            leadingIcon = { Icon(Icons.Outlined.PhoneAndroid, contentDescription = null) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Text,
+                keyboardType = KeyboardType.Phone,
                 imeAction = ImeAction.Next
             ),
             shape = RoundedCornerShape(14.dp),
@@ -376,8 +504,8 @@ fun StudentIdLoginForm(
                 errorMsg = null
             },
             label = { Text(stringResource(R.string.student_verify_label)) },
-            placeholder = { Text("রোল অথবা শেষ ৪+ সংখ্যা") },
-            leadingIcon = { Icon(Icons.Outlined.Key, contentDescription = null) },
+            placeholder = { Text("যেমন: 101") },
+            leadingIcon = { Icon(Icons.Outlined.Badge, contentDescription = null) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Text,
@@ -423,198 +551,28 @@ fun StudentIdLoginForm(
         Button(
             onClick = handleStudentLogin,
             enabled = !isSyncing,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = IconEmerald,
+                contentColor = Color.White
+            ),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
                 .testTag("student_login_submit_button")
         ) {
+            if (isSyncing) {
+                CircularProgressIndicator(
+                    color = Color.White,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+            }
             Text(
-                text = stringResource(R.string.student_login_button),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                text = if (isSyncing) "তথ্য আনা হচ্ছে..." else stringResource(R.string.student_login_button),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
             )
-        }
-
-        val activeExt = externalPayload
-        if (activeExt != null && activeExt.students.isNotEmpty()) {
-            if (activeExt.students.size == 1) {
-                val single = activeExt.students.first()
-                OutlinedButton(
-                    onClick = {
-                        onStudentAuthenticated(
-                            StudentPortalSession(
-                                student = single,
-                                attendance = activeExt.attendance,
-                                results = activeExt.results,
-                                payments = activeExt.payments,
-                                examSchedules = activeExt.examSchedules,
-                                classRoutines = activeExt.classRoutines,
-                                sourceLabelBn = externalSourceLabel,
-                                refreshDriveUrl = driveUrl.trim().takeIf {
-                                    externalSourceLabel == "Drive সিঙ্ক" && AutoBackupManager.isValidHttpsUrl(it)
-                                }
-                            )
-                        )
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("student_open_saved_card_button")
-                ) {
-                    Icon(Icons.Outlined.Badge, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("${stringResource(R.string.student_portal_open_saved_card)} (${single.fullName})")
-                }
-            }
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (activeExt.students.size == 1) {
-                            "${activeExt.students.first().fullName} (${activeExt.students.first().displayStudentId()}) সংরক্ষিত আছে"
-                        } else {
-                            "$externalSourceLabel (${activeExt.students.size.toBengaliDigits()} জন শিক্ষার্থী লোড আছে)"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(
-                        onClick = {
-                            StudentPortalLocalStore.clearCachedPayload(context)
-                            externalPayload = null
-                            statusMsg = null
-                        }
-                    ) {
-                        Text("মুছুন", style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-        }
-
-        TextButton(
-            onClick = { showSyncOptions = !showSyncOptions },
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("student_sync_toggle_button")
-        ) {
-            Icon(
-                imageVector = if (showSyncOptions) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.student_sync_section_title))
-        }
-
-        AnimatedVisibility(visible = showSyncOptions) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.student_sync_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                OutlinedButton(
-                    onClick = { filePicker.launch(arrayOf("application/json", "*/*")) },
-                    enabled = !isSyncing,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("student_sync_pick_file_button")
-                ) {
-                    Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.student_sync_pick_file))
-                }
-
-                OutlinedTextField(
-                    value = driveUrl,
-                    onValueChange = { driveUrl = it },
-                    label = { Text(stringResource(R.string.student_sync_drive_label)) },
-                    placeholder = { Text("https://script.google.com/macros/s/.../exec") },
-                    leadingIcon = { Icon(Icons.Outlined.Link, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("student_sync_drive_input")
-                )
-
-                OutlinedButton(
-                    onClick = {
-                        val trimmed = driveUrl.trim()
-                        if (!AutoBackupManager.isValidHttpsUrl(trimmed)) {
-                            errorMsg = "সঠিক https:// Google Drive Apps Script লিংক দিন।"
-                            return@OutlinedButton
-                        }
-                        isSyncing = true
-                        errorMsg = null
-                        statusMsg = null
-                        scope.launch {
-                            val fetchRes = AutoBackupManager.fetchLatestFromAppsScript(trimmed)
-                            val text = fetchRes.getOrNull()
-                            if (text == null) {
-                                isSyncing = false
-                                errorMsg = fetchRes.exceptionOrNull()?.message ?: "Drive থেকে তথ্য আনা যায়নি।"
-                                return@launch
-                            }
-                            val parsed = withContext(Dispatchers.Default) {
-                                ExportGenerator.parseFullBackupJson(text)
-                            }
-                            isSyncing = false
-                            parsed.onSuccess { payload ->
-                                if (payload.students.isEmpty()) {
-                                    errorMsg = "Drive-এ কোনো শিক্ষার্থীর তথ্য পাওয়া যায়নি।"
-                                } else {
-                                    withContext(Dispatchers.IO) {
-                                        StudentPortalLocalStore.saveCachedPayloadJson(
-                                            context = context,
-                                            jsonText = text,
-                                            sourceLabel = "Drive সিঙ্ক",
-                                            driveUrl = trimmed
-                                        )
-                                    }
-                                    externalPayload = payload
-                                    externalSourceLabel = "Drive সিঙ্ক"
-                                    statusMsg = "Drive থেকে ${payload.students.size.toBengaliDigits()} জন শিক্ষার্থীর তথ্য লোড হয়েছে। এখন আপনার আইডি/রোল ও মোবাইলের শেষ ৪ সংখ্যা দিয়ে লগইন করুন।"
-                                }
-                            }.onFailure { err ->
-                                errorMsg = err.message ?: "Drive-এর তথ্যটি সঠিক CBS Physics ব্যাকআপ নয়।"
-                            }
-                        }
-                    },
-                    enabled = !isSyncing,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("student_sync_drive_button")
-                ) {
-                    if (isSyncing) {
-                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                    } else {
-                        Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Text(stringResource(R.string.student_sync_drive_button))
-                }
-            }
         }
 
         TeacherContactCard(compact = true)

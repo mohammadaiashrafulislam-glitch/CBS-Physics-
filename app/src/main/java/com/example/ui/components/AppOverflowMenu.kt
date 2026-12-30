@@ -22,16 +22,21 @@ import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.FactCheck
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Grade
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.HowToReg
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.PostAdd
+import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.compose.material.icons.outlined.Sms
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.SupportAgent
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -52,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.PathshalaTab
 import com.example.R
+import com.example.util.AcademicConstants
 import com.example.ui.theme.IconAmber
 import com.example.ui.theme.IconCyan
 import com.example.ui.theme.IconEmerald
@@ -90,8 +97,15 @@ fun AppOverflowMenu(
     onOpenBackupExport: () -> Unit,
     onOpenTeacherContact: () -> Unit,
     onLockApp: () -> Unit,
+    unreadFeedbackCount: Int = 0,
+    onOpenFeedbackInbox: () -> Unit = {},
+    onOpenQuickLinks: () -> Unit = {},
+    recycleBinCount: Int = 0,
+    onOpenRecycleBin: () -> Unit = {},
+    onOpenDocuments: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
 
     val closeAndRun: (() -> Unit) -> () -> Unit = { action ->
@@ -232,6 +246,31 @@ fun AppOverflowMenu(
                 testTag = "menu_item_online_admission",
                 onClick = closeAndRun(onOpenOnlineAdmission)
             )
+            OverflowItem(
+                label = if (unreadFeedbackCount > 0) {
+                    "${stringResource(R.string.feedback_inbox_menu)} ($unreadFeedbackCount)"
+                } else {
+                    stringResource(R.string.feedback_inbox_menu)
+                },
+                icon = Icons.Outlined.Forum,
+                iconColor = IconPink,
+                testTag = "menu_item_feedback_inbox",
+                onClick = closeAndRun(onOpenFeedbackInbox)
+            )
+            OverflowItem(
+                label = "মার্কশিট ও সনদপত্র",
+                icon = Icons.Outlined.WorkspacePremium,
+                iconColor = IconEmerald,
+                testTag = "menu_item_documents",
+                onClick = closeAndRun(onOpenDocuments)
+            )
+            OverflowItem(
+                label = stringResource(R.string.quick_links_menu_item),
+                icon = Icons.Outlined.Link,
+                iconColor = IconCyan,
+                testTag = "menu_item_quick_links",
+                onClick = closeAndRun(onOpenQuickLinks)
+            )
 
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -295,6 +334,17 @@ fun AppOverflowMenu(
                 testTag = "menu_item_backup_export",
                 onClick = closeAndRun(onOpenBackupExport)
             )
+            OverflowItem(
+                label = if (recycleBinCount > 0) {
+                    "${stringResource(R.string.recycle_bin_menu_item)} ($recycleBinCount)"
+                } else {
+                    stringResource(R.string.recycle_bin_menu_item)
+                },
+                icon = Icons.Outlined.RestoreFromTrash,
+                iconColor = IconRose,
+                testTag = "menu_item_recycle_bin",
+                onClick = closeAndRun(onOpenRecycleBin)
+            )
 
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -308,6 +358,15 @@ fun AppOverflowMenu(
                 iconColor = IconGreen,
                 testTag = "menu_item_teacher_contact",
                 onClick = closeAndRun(onOpenTeacherContact)
+            )
+            OverflowItem(
+                label = stringResource(R.string.menu_item_facebook_page),
+                icon = Icons.Outlined.Language,
+                iconColor = IconRoyalBlue,
+                testTag = "menu_item_facebook_page",
+                onClick = closeAndRun {
+                    ShareHelper.openExternalUrl(context, AcademicConstants.TEACHER_FACEBOOK_URL)
+                }
             )
             OverflowItem(
                 label = stringResource(R.string.menu_item_lock_app),

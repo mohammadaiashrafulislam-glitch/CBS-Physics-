@@ -7,6 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,19 +30,27 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.HowToReg
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Sms
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,11 +67,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -90,9 +102,15 @@ import com.example.ui.theme.StatusPartialBgLight
 import com.example.ui.theme.StatusPresentColor
 import com.example.util.AcademicConstants
 import com.example.util.AdmissionHelper
+import com.example.util.AppDeepLinks
+import com.example.util.AppLinkDestination
 import com.example.util.DateHelper
+import com.example.util.SmsGatewayManager
 import com.example.util.normalizeBengaliDigitsToAscii
 import com.example.util.toBengaliDigits
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import java.net.URLEncoder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,14 +120,23 @@ fun OnlineAdmissionScreen(
     viewModel: PathshalaViewModel,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
+    initialTab: Int = 1,
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBack() }
 
     val context = LocalContext.current
-    var selectedTab by remember { mutableIntStateOf(0) }
+    val isSyncing by viewModel.isSyncingAdmissions.collectAsStateWithLifecycle()
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
     var submittedSlip by remember { mutableStateOf<AdmissionApplicationEntity?>(null) }
     var approvingApp by remember { mutableStateOf<AdmissionApplicationEntity?>(null) }
+    var inspectingApp by remember { mutableStateOf<AdmissionApplicationEntity?>(null) }
+
+    LaunchedEffect(Unit) {
+        if (Firebase.auth.currentUser != null) {
+            viewModel.syncOnlineAdmissionsFromCloud(showMessage = false)
+        }
+    }
 
     val pendingCount = remember(applications) {
         applications.count { it.status == AdmissionStatus.PENDING.key }
@@ -135,6 +162,25 @@ fun OnlineAdmissionScreen(
                             Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.action_back)
                         )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = { viewModel.syncOnlineAdmissionsFromCloud(showMessage = true) },
+                        enabled = !isSyncing,
+                        modifier = Modifier.testTag("admission_cloud_refresh_button")
+                    ) {
+                        if (isSyncing) {
+                            CircularProgressIndicator(
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        } else {
+                            Icon(
+                                Icons.Outlined.Refresh,
+                                contentDescription = stringResource(R.string.admission_sync_cloud)
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -197,6 +243,7 @@ fun OnlineAdmissionScreen(
                 )
                 1 -> AdmissionRequestsTab(
                     applications = applications,
+                    onInspectClick = { inspectingApp = it },
                     onApproveClick = { approvingApp = it },
                     onRejectClick = { viewModel.rejectAdmission(it.id) },
                     onDeleteClick = { viewModel.deleteAdmission(it.id) },
@@ -276,6 +323,7 @@ fun OnlineAdmissionScreen(
             onConfirm = { roll, fee, sendSms ->
                 viewModel.approveAdmission(appToApprove, roll, fee) {
                     approvingApp = null
+                    inspectingApp = null
                     if (sendSms && appToApprove.guardianPhone.isNotBlank()) {
                         ShareHelper.sendSms(
                             context,
@@ -289,6 +337,33 @@ fun OnlineAdmissionScreen(
                         )
                     }
                 }
+            }
+        )
+    }
+
+    val appToInspect = inspectingApp
+    if (appToInspect != null) {
+        AdmissionDetailReviewDialog(
+            application = appToInspect,
+            onDismiss = { inspectingApp = null },
+            onApprove = {
+                inspectingApp = null
+                approvingApp = appToInspect
+            },
+            onReject = {
+                viewModel.rejectAdmission(appToInspect.id)
+                inspectingApp = null
+            },
+            onDelete = {
+                viewModel.deleteAdmission(appToInspect.id)
+                inspectingApp = null
+            },
+            onShare = {
+                ShareHelper.shareText(
+                    context,
+                    "ভর্তি আবেদন — ${appToInspect.applicationCode}",
+                    AdmissionHelper.buildApplicationSlipText(appToInspect)
+                )
             }
         )
     }
@@ -515,122 +590,404 @@ private fun AdmissionFormTab(
 @Composable
 private fun AdmissionRequestsTab(
     applications: List<AdmissionApplicationEntity>,
+    onInspectClick: (AdmissionApplicationEntity) -> Unit,
     onApproveClick: (AdmissionApplicationEntity) -> Unit,
     onRejectClick: (AdmissionApplicationEntity) -> Unit,
     onDeleteClick: (AdmissionApplicationEntity) -> Unit,
     onShareSlip: (AdmissionApplicationEntity) -> Unit
 ) {
+    val context = LocalContext.current
+    var statusFilter by remember { mutableIntStateOf(0) } // 0=all, 1=pending, 2=approved, 3=rejected
+
     if (applications.isEmpty()) {
         Column(modifier = Modifier.padding(16.dp)) {
             EmptyStatePanel(
                 title = "কোনো ভর্তি আবেদন নেই",
-                body = "'আবেদন ফর্ম' পূরণ করে বা 'অনলাইন শেয়ার' থেকে প্রাপ্ত আবেদন পেস্ট করে এখানে যুক্ত করুন।",
+                body = "'আবেদন ফর্ম' পূরণ করে বা 'অনলাইন শেয়ার' লিংক থেকে শিক্ষার্থীরা আবেদন করলে এখানে সব তথ্যসহ অনুমোদনের জন্য দেখাবে।",
                 showIllustration = false
             )
         }
         return
     }
 
-    LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        items(applications, key = { it.id }) { app ->
-            val status = AdmissionStatus.fromKey(app.status)
-            val (bg, fg) = when (status) {
-                AdmissionStatus.PENDING -> StatusPartialBgLight to StatusLateColor
-                AdmissionStatus.APPROVED -> StatusPaidBgLight to StatusPresentColor
-                AdmissionStatus.REJECTED -> StatusDueBgLight to StatusAbsentColor
+    val pendingCount = remember(applications) { applications.count { it.status == AdmissionStatus.PENDING.key } }
+    val approvedCount = remember(applications) { applications.count { it.status == AdmissionStatus.APPROVED.key } }
+    val rejectedCount = remember(applications) { applications.count { it.status == AdmissionStatus.REJECTED.key } }
+
+    val filtered = remember(applications, statusFilter) {
+        when (statusFilter) {
+            1 -> applications.filter { it.status == AdmissionStatus.PENDING.key }
+            2 -> applications.filter { it.status == AdmissionStatus.APPROVED.key }
+            3 -> applications.filter { it.status == AdmissionStatus.REJECTED.key }
+            else -> applications
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                selected = statusFilter == 0,
+                onClick = { statusFilter = 0 },
+                label = { Text("সব (${applications.size.toBengaliDigits()})") },
+                modifier = Modifier.testTag("admission_filter_all")
+            )
+            FilterChip(
+                selected = statusFilter == 1,
+                onClick = { statusFilter = 1 },
+                label = { Text("অপেক্ষমাণ (${pendingCount.toBengaliDigits()})") },
+                modifier = Modifier.testTag("admission_filter_pending")
+            )
+            FilterChip(
+                selected = statusFilter == 2,
+                onClick = { statusFilter = 2 },
+                label = { Text("অনুমোদিত (${approvedCount.toBengaliDigits()})") },
+                modifier = Modifier.testTag("admission_filter_approved")
+            )
+            FilterChip(
+                selected = statusFilter == 3,
+                onClick = { statusFilter = 3 },
+                label = { Text("বাতিল (${rejectedCount.toBengaliDigits()})") },
+                modifier = Modifier.testTag("admission_filter_rejected")
+            )
+        }
+
+        if (filtered.isEmpty()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                EmptyStatePanel(
+                    title = "এই ফিল্টারে কোনো আবেদন নেই",
+                    body = "অন্য স্ট্যাটাস নির্বাচন করে দেখুন।",
+                    showIllustration = false
+                )
             }
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
-                        RoundedCornerShape(18.dp)
-                    )
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+            return
+        }
+
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(filtered, key = { it.id }) { app ->
+                val status = AdmissionStatus.fromKey(app.status)
+                val (bg, fg) = when (status) {
+                    AdmissionStatus.PENDING -> StatusPartialBgLight to StatusLateColor
+                    AdmissionStatus.APPROVED -> StatusPaidBgLight to StatusPresentColor
+                    AdmissionStatus.REJECTED -> StatusDueBgLight to StatusAbsentColor
+                }
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            1.dp,
+                            if (status == AdmissionStatus.PENDING) StatusLateColor.copy(alpha = 0.45f)
+                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                            RoundedCornerShape(18.dp)
+                        )
+                        .clickable { onInspectClick(app) }
+                        .testTag("admission_card_${app.applicationCode}")
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        StudentAvatar(name = app.fullName, photoUri = app.photoUri, size = 44.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            StudentAvatar(name = app.fullName, photoUri = app.photoUri, size = 48.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = app.fullName,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                val sectionText = if (app.section.isNotBlank()) " (${app.section})" else ""
+                                Text(
+                                    text = "${app.className}$sectionText • ${app.applicationCode}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            StatusPill(status.labelBn, bg, fg)
+                        }
+
+                        // Compact key facts grid
+                        val detailParts = buildList {
+                            if (app.gender.isNotBlank()) add(app.gender)
+                            if (app.bloodGroup.isNotBlank()) add("রক্ত: ${app.bloodGroup}")
+                            if (app.dateOfBirth.isNotBlank()) add("জন্ম: ${app.dateOfBirth}")
+                        }
+                        if (detailParts.isNotEmpty()) {
                             Text(
-                                text = app.fullName,
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                text = detailParts.joinToString(" • "),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
                             )
+                        }
+                        Text(
+                            text = "অভিভাবক: ${app.guardianName} (${app.guardianPhone.toBengaliDigits()})",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (app.previousSchool.isNotBlank()) {
                             Text(
-                                text = "${app.className} • ${app.applicationCode}",
+                                text = "পূর্ববর্তী স্কুল: ${app.previousSchool}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        StatusPill(status.labelBn, bg, fg)
-                    }
-                    Text(
-                        text = "অভিভাবক: ${app.guardianName} (${app.guardianPhone.toBengaliDigits()})",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (app.previousSchool.isNotBlank()) {
+                        if (app.address.isNotBlank()) {
+                            Text(
+                                text = "ঠিকানা: ${app.address}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         Text(
-                            text = "পূর্ববর্তী স্কুল: ${app.previousSchool}",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "আবেদনের তারিখ: ${DateHelper.formatDisplayBn(DateHelper.millisToIso(app.submittedAt))}",
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    }
-                    Text(
-                        text = "তারিখ: ${DateHelper.formatDisplayBn(DateHelper.millisToIso(app.submittedAt))}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (status == AdmissionStatus.PENDING) {
-                            Button(
-                                onClick = { onApproveClick(app) },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.admission_approve))
-                            }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             OutlinedButton(
-                                onClick = { onRejectClick(app) },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                onClick = { onInspectClick(app) },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.testTag("admission_inspect_${app.applicationCode}")
                             ) {
-                                Icon(Icons.Outlined.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.admission_reject))
+                                Text("সব তথ্য")
                             }
-                        } else {
-                            Spacer(Modifier.weight(1f))
-                        }
-                        IconButton(onClick = { onShareSlip(app) }) {
-                            Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.action_share))
-                        }
-                        IconButton(onClick = { onDeleteClick(app) }) {
-                            Icon(
-                                Icons.Outlined.Delete,
-                                contentDescription = stringResource(R.string.action_delete),
-                                tint = MaterialTheme.colorScheme.error
-                            )
+                            if (status == AdmissionStatus.PENDING) {
+                                Button(
+                                    onClick = { onApproveClick(app) },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(stringResource(R.string.admission_approve))
+                                }
+                            } else {
+                                Spacer(Modifier.weight(1f))
+                            }
+                            if (app.guardianPhone.isNotBlank()) {
+                                IconButton(onClick = { ShareHelper.dialPhone(context, app.guardianPhone) }) {
+                                    Icon(Icons.Outlined.Call, contentDescription = "কল", modifier = Modifier.size(20.dp))
+                                }
+                            }
+                            IconButton(onClick = { onShareSlip(app) }) {
+                                Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.action_share), modifier = Modifier.size(20.dp))
+                            }
+                            IconButton(onClick = { onDeleteClick(app) }) {
+                                Icon(
+                                    Icons.Outlined.Delete,
+                                    contentDescription = stringResource(R.string.action_delete),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AdmissionDetailReviewDialog(
+    application: AdmissionApplicationEntity,
+    onDismiss: () -> Unit,
+    onApprove: () -> Unit,
+    onReject: () -> Unit,
+    onDelete: () -> Unit,
+    onShare: () -> Unit
+) {
+    val context = LocalContext.current
+    val status = AdmissionStatus.fromKey(application.status)
+    val (bg, fg) = when (status) {
+        AdmissionStatus.PENDING -> StatusPartialBgLight to StatusLateColor
+        AdmissionStatus.APPROVED -> StatusPaidBgLight to StatusPresentColor
+        AdmissionStatus.REJECTED -> StatusDueBgLight to StatusAbsentColor
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                StudentAvatar(name = application.fullName, photoUri = application.photoUri, size = 48.dp)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = application.fullName,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 2
+                    )
+                    Text(
+                        text = "আইডি: ${application.applicationCode}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                StatusPill(status.labelBn, bg, fg)
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AdmissionDetailRow("শ্রেণি", "${application.className}${if (application.section.isNotBlank()) " (${application.section})" else ""}")
+                AdmissionDetailRow("লিঙ্গ", application.gender.ifBlank { "উল্লেখ নেই" })
+                AdmissionDetailRow("অভিভাবকের নাম", application.guardianName)
+                AdmissionDetailRow("অভিভাবকের মোবাইল", application.guardianPhone.toBengaliDigits())
+                if (application.dateOfBirth.isNotBlank()) {
+                    AdmissionDetailRow("জন্ম তারিখ", application.dateOfBirth)
+                }
+                if (application.bloodGroup.isNotBlank()) {
+                    AdmissionDetailRow("রক্তের গ্রুপ", application.bloodGroup)
+                }
+                if (application.previousSchool.isNotBlank()) {
+                    AdmissionDetailRow("পূর্ববর্তী স্কুল / প্রতিষ্ঠান", application.previousSchool)
+                }
+                if (application.address.isNotBlank()) {
+                    AdmissionDetailRow("ঠিকানা", application.address)
+                }
+                if (application.notes.isNotBlank()) {
+                    AdmissionDetailRow("অতিরিক্ত নোট / মন্তব্য", application.notes)
+                }
+                AdmissionDetailRow(
+                    "আবেদনের তারিখ",
+                    DateHelper.formatDisplayBn(DateHelper.millisToIso(application.submittedAt))
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                // Quick contact buttons
+                if (application.guardianPhone.isNotBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { ShareHelper.dialPhone(context, application.guardianPhone) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Outlined.Call, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("কল", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                ShareHelper.sendSms(
+                                    context,
+                                    listOf(application.guardianPhone),
+                                    "আসসালামু আলাইকুম, CBS Physics-এ ${application.fullName}-এর ভর্তি আবেদন (${application.applicationCode}) সম্পর্কে যোগাযোগ করছি।"
+                                )
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Outlined.Sms, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("SMS", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val norm = SmsGatewayManager.normalizeBdNumbers(listOf(application.guardianPhone)).firstOrNull()
+                                if (norm != null) {
+                                    val text = "আসসালামু আলাইকুম, CBS Physics-এ ${application.fullName}-এর ভর্তি আবেদন (${application.applicationCode}) সম্পর্কে যোগাযোগ করছি।"
+                                    ShareHelper.openExternalUrl(context, "https://wa.me/$norm?text=${URLEncoder.encode(text, "UTF-8")}")
+                                }
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Outlined.Chat, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("WA", maxLines = 1)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (status == AdmissionStatus.PENDING) {
+                Button(onClick = onApprove) {
+                    Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.admission_approve))
+                }
+            } else {
+                Button(onClick = onShare) {
+                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.action_share))
+                }
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (status == AdmissionStatus.PENDING) {
+                    TextButton(onClick = onReject) {
+                        Text(
+                            stringResource(R.string.admission_reject),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                } else {
+                    TextButton(onClick = onDelete) {
+                        Text(
+                            stringResource(R.string.action_delete),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.action_close))
+                }
+            }
+        }
+    )
+}
+
+@Composable
+private fun AdmissionDetailRow(label: String, value: String) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }
@@ -652,6 +1009,88 @@ private fun AdmissionShareTab(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Direct in-app online admission link card
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                .testTag("admission_app_link_card")
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Outlined.HowToReg, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Text(
+                        text = "অ্যাপের সরাসরি অনলাইন ভর্তি লিংক",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+                Text(
+                    text = "নতুন শিক্ষার্থীদের এই লিংকটি দিন — অ্যাপে খুলে তথ্য পূরণ করে জমা দিলেই আপনার 'আবেদনসমূহ' ট্যাবে চলে আসবে।",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = AppLinkDestination.ADMISSION.url,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            ShareHelper.copyToClipboard(
+                                context = context,
+                                label = "অনলাইন ভর্তি লিংক",
+                                text = AppLinkDestination.ADMISSION.url
+                            )
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("admission_copy_app_link_button")
+                    ) {
+                        Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("কপি")
+                    }
+                    Button(
+                        onClick = {
+                            ShareHelper.shareText(
+                                context = context,
+                                title = AppLinkDestination.ADMISSION.titleBn,
+                                content = AppDeepLinks.buildShareText(AppLinkDestination.ADMISSION)
+                            )
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("admission_share_app_link_button")
+                    ) {
+                        Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("শেয়ার করুন")
+                    }
+                }
+            }
+        }
+
         // Custom Google Form / Website Link Card
         Surface(
             shape = RoundedCornerShape(18.dp),

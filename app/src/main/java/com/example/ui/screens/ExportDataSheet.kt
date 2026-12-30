@@ -70,6 +70,7 @@ fun ExportDataSheet(
     state: PathshalaUiState,
     onMessage: (String) -> Unit,
     onRestoreBackupJson: (String, (Boolean, String) -> Unit) -> Unit,
+    onRestoreCloudPayload: (com.example.util.FullBackupPayload, (Boolean, String) -> Unit) -> Unit = { _, cb -> cb(false, "") },
     onLockApp: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -164,6 +165,15 @@ fun ExportDataSheet(
 
             Spacer(Modifier.height(2.dp))
 
+            FirebaseCloudSyncCard(
+                state = state,
+                isParentBusy = isSaving,
+                onRestoreCloudPayload = onRestoreCloudPayload,
+                onMessage = onMessage
+            )
+
+            Spacer(Modifier.height(4.dp))
+
             AutoBackupSectionCard(
                 state = state,
                 isParentBusy = isSaving,
@@ -191,6 +201,10 @@ fun ExportDataSheet(
                 },
                 onMessage = onMessage
             )
+
+            Spacer(Modifier.height(4.dp))
+
+            AppTimeoutSettingsCard()
 
             Spacer(Modifier.height(4.dp))
 

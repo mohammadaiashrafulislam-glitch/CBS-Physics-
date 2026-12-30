@@ -24,6 +24,10 @@ object AppAuthManager {
     private const val KEY_SALT = "password_salt"
     private const val KEY_HASH = "password_hash"
     private const val KEY_DRIVE_URL = "drive_folder_url"
+    private const val KEY_TEACHER_SESSION_ACTIVE = "teacher_session_active"
+
+    /** Only this authorized teacher email can set up or sign in to the Teacher panel. */
+    const val AUTHORIZED_TEACHER_EMAIL = "aiashrafulislama@gmail.com"
 
     private const val PBKDF2_ALGORITHM = "PBKDF2WithHmacSHA256"
     private const val PBKDF2_ITERATIONS = 120_000
@@ -35,6 +39,22 @@ object AppAuthManager {
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun isAuthorizedTeacherEmail(rawEmail: String): Boolean =
+        rawEmail.trim().equals(AUTHORIZED_TEACHER_EMAIL, ignoreCase = true)
+
+    fun isTeacherSessionActive(context: Context): Boolean =
+        hasAccount(context) &&
+            isAuthorizedTeacherEmail(getEmail(context)) &&
+            prefs(context).getBoolean(KEY_TEACHER_SESSION_ACTIVE, false)
+
+    fun setTeacherSessionActive(context: Context, active: Boolean) {
+        prefs(context).edit().putBoolean(KEY_TEACHER_SESSION_ACTIVE, active).commit()
+    }
+
+    fun logoutTeacher(context: Context) {
+        setTeacherSessionActive(context, false)
+    }
 
     fun hasAccount(context: Context): Boolean {
         val p = prefs(context)
@@ -68,6 +88,11 @@ object AppAuthManager {
         if (!isValidEmail(email)) {
             return Result.failure(IllegalArgumentException("সঠিক জিমেইল / ইমেইল আইডি দিন"))
         }
+        if (!isAuthorizedTeacherEmail(email)) {
+            return Result.failure(
+                IllegalArgumentException("শুধুমাত্র অনুমোদিত শিক্ষক অ্যাকাউন্ট দিয়েই শিক্ষক প্যানেল খোলা যাবে।")
+            )
+        }
         if (rawPassword.length < MIN_PASSWORD_LENGTH) {
             return Result.failure(IllegalArgumentException("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে"))
         }
@@ -78,18 +103,22 @@ object AppAuthManager {
                 .putString(KEY_EMAIL, email)
                 .putString(KEY_SALT, Base64.encodeToString(salt, Base64.NO_WRAP))
                 .putString(KEY_HASH, Base64.encodeToString(hash, Base64.NO_WRAP))
+                .putBoolean(KEY_TEACHER_SESSION_ACTIVE, true)
                 .commit()
             Unit
         }
     }
 
     fun verifyLogin(context: Context, rawEmail: String, rawPassword: String): Boolean {
+        val normalizedEmail = rawEmail.trim().lowercase()
+        if (!isAuthorizedTeacherEmail(normalizedEmail)) return false
+
         val p = prefs(context)
         val savedEmail = p.getString(KEY_EMAIL, null)?.trim()?.lowercase() ?: return false
         val saltB64 = p.getString(KEY_SALT, null) ?: return false
         val hashB64 = p.getString(KEY_HASH, null) ?: return false
 
-        val emailMatches = savedEmail == rawEmail.trim().lowercase()
+        val emailMatches = savedEmail == normalizedEmail
         if (rawPassword.isEmpty()) return false
 
         return runCatching {
@@ -97,7 +126,11 @@ object AppAuthManager {
             val expectedHash = Base64.decode(hashB64, Base64.NO_WRAP)
             val actualHash = deriveHash(rawPassword.toCharArray(), salt)
             val passwordMatches = MessageDigest.isEqual(expectedHash, actualHash)
-            emailMatches && passwordMatches
+            val valid = emailMatches && passwordMatches
+            if (valid) {
+                p.edit().putBoolean(KEY_TEACHER_SESSION_ACTIVE, true).commit()
+            }
+            valid
         }.getOrDefault(false)
     }
 

@@ -1,0 +1,344 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Shared Hardened Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLookupHash(hash) {
+      return hash is string && hash.size() == 64 && hash.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidTimestamp(value) {
+      return value is timestamp && value <= request.time;
+    }
+
+    function isAuthorizedTeacher() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'aiashrafulislama@gmail.com';
+    }
+
+    // 3. Schema Validators (Anti-Update-Gap)
+    function isValidWorkspace(data, ownerUid) {
+      return data.ownerUid is string &&
+             data.ownerUid == ownerUid &&
+             data.appName is string &&
+             data.appName.size() >= 1 &&
+             data.appName.size() <= 80 &&
+             data.studentCount is int &&
+             data.studentCount >= 0 &&
+             data.studentCount <= 10000 &&
+             (!('ownerEmail' in data) || (data.ownerEmail is string && data.ownerEmail.size() <= 200)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBackupChunk(data, ownerUid) {
+      return data.ownerUid is string &&
+             data.ownerUid == ownerUid &&
+             data.chunkType is string &&
+             data.chunkType in ['students', 'attendance', 'results', 'payments', 'applications', 'schedules', 'routines', 'classes'] &&
+             (!('items' in data) || (data.items is list && data.items.size() <= 3000 && (data.items.size() == 0 || data.items[0] is map))) &&
+             (!('customClasses' in data) || (data.customClasses is list && data.customClasses.size() <= 100 && (data.customClasses.size() == 0 || data.customClasses[0] is string))) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudentPortal(data) {
+      return data.ownerUid is string &&
+             data.ownerUid.size() >= 1 &&
+             data.ownerUid.size() <= 128 &&
+             data.studentLocalId is int &&
+             data.studentLocalId >= 0 &&
+             data.studentName is string &&
+             data.studentName.size() >= 1 &&
+             data.studentName.size() <= 160 &&
+             data.displayId is string &&
+             data.displayId.size() >= 1 &&
+             data.displayId.size() <= 64 &&
+             data.className is string &&
+             data.className.size() <= 100 &&
+             data.rollNumber is string &&
+             data.rollNumber.size() <= 40 &&
+             data.monthlyFee is number &&
+             data.monthlyFee >= 0 &&
+             data.monthlyFee <= 1000000 &&
+             (!('section' in data) || (data.section is string && data.section.size() <= 60)) &&
+             (!('gender' in data) || (data.gender is string && data.gender.size() <= 32)) &&
+             (!('guardianName' in data) || (data.guardianName is string && data.guardianName.size() <= 160)) &&
+             (!('guardianPhone' in data) || (data.guardianPhone is string && data.guardianPhone.size() <= 40)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 300)) &&
+             (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 40)) &&
+             (!('bloodGroup' in data) || (data.bloodGroup is string && data.bloodGroup.size() <= 16)) &&
+             (!('admissionDate' in data) || (data.admissionDate is string && data.admissionDate.size() <= 40)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             data.attendanceList is list && data.attendanceList.size() <= 500 &&
+             (data.attendanceList.size() == 0 || data.attendanceList[0] is map) &&
+             data.resultsList is list && data.resultsList.size() <= 300 &&
+             (data.resultsList.size() == 0 || data.resultsList[0] is map) &&
+             data.paymentsList is list && data.paymentsList.size() <= 300 &&
+             (data.paymentsList.size() == 0 || data.paymentsList[0] is map) &&
+             data.examSchedulesList is list && data.examSchedulesList.size() <= 150 &&
+             (data.examSchedulesList.size() == 0 || data.examSchedulesList[0] is map) &&
+             data.classRoutinesList is list && data.classRoutinesList.size() <= 150 &&
+             (data.classRoutinesList.size() == 0 || data.classRoutinesList[0] is map) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFeedback(data, ownerUid) {
+      return data.ownerUid is string &&
+             data.ownerUid == ownerUid &&
+             data.studentLocalId is int &&
+             data.studentLocalId >= 0 &&
+             data.studentDisplayId is string &&
+             data.studentDisplayId.size() >= 1 &&
+             data.studentDisplayId.size() <= 64 &&
+             data.studentName is string &&
+             data.studentName.size() >= 1 &&
+             data.studentName.size() <= 160 &&
+             data.className is string &&
+             data.className.size() <= 100 &&
+             data.rollNumber is string &&
+             data.rollNumber.size() <= 40 &&
+             (!('senderName' in data) || (data.senderName is string && data.senderName.size() <= 160)) &&
+             (!('senderPhone' in data) || (data.senderPhone is string && data.senderPhone.size() <= 40)) &&
+             data.senderType is string &&
+             data.senderType in ['student', 'guardian'] &&
+             data.category is string &&
+             data.category.size() >= 1 &&
+             data.category.size() <= 80 &&
+             data.message is string &&
+             data.message.size() >= 1 &&
+             data.message.size() <= 1500 &&
+             (!('rating' in data) || (data.rating is int && data.rating >= 0 && data.rating <= 5)) &&
+             data.status is string &&
+             data.status in ['new', 'read', 'replied'] &&
+             (!('teacherReply' in data) || (data.teacherReply is string && data.teacherReply.size() <= 1000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdmissionCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 60 && code.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidAdmissionApplication(data, applicationCode) {
+      return data.applicationCode is string &&
+             data.applicationCode == applicationCode &&
+             data.applicantUid is string &&
+             data.applicantUid.size() >= 1 &&
+             data.applicantUid.size() <= 128 &&
+             data.fullName is string &&
+             data.fullName.size() >= 1 &&
+             data.fullName.size() <= 160 &&
+             data.className is string &&
+             data.className.size() >= 1 &&
+             data.className.size() <= 100 &&
+             (!('section' in data) || (data.section is string && data.section.size() <= 60)) &&
+             (!('gender' in data) || (data.gender is string && data.gender.size() <= 32)) &&
+             data.guardianName is string &&
+             data.guardianName.size() >= 1 &&
+             data.guardianName.size() <= 160 &&
+             data.guardianPhone is string &&
+             data.guardianPhone.size() >= 7 &&
+             data.guardianPhone.size() <= 40 &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 300)) &&
+             (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 40)) &&
+             (!('bloodGroup' in data) || (data.bloodGroup is string && data.bloodGroup.size() <= 16)) &&
+             (!('previousSchool' in data) || (data.previousSchool is string && data.previousSchool.size() <= 160)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.status is string &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             (!('assignedRoll' in data) || (data.assignedRoll is string && data.assignedRoll.size() <= 40)) &&
+             (!('monthlyFee' in data) || (data.monthlyFee is number && data.monthlyFee >= 0 && data.monthlyFee <= 1000000)) &&
+             (!('teacherNote' in data) || (data.teacherNote is string && data.teacherNote.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 4. Teacher Private Workspaces (Strict Owner Isolation)
+    match /workspaces/{ownerUid} {
+      allow get, list: if isSignedIn() && request.auth.uid == ownerUid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(ownerUid) &&
+                       request.auth.uid == ownerUid &&
+                       incoming().keys().hasAll(['ownerUid', 'appName', 'studentCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'ownerEmail', 'appName', 'studentCount', 'createdAt', 'updatedAt']) &&
+                       isValidWorkspace(incoming(), ownerUid);
+
+      allow update: if isSignedIn() &&
+                       isValidId(ownerUid) &&
+                       request.auth.uid == ownerUid &&
+                       isValidWorkspace(incoming(), ownerUid) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['ownerEmail', 'appName', 'studentCount', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(ownerUid) && request.auth.uid == ownerUid;
+
+      // Teacher Private Multi-Device Backup Chunks
+      match /backup/{chunkId} {
+        allow get, list: if isSignedIn() && request.auth.uid == ownerUid;
+
+        allow create: if isSignedIn() &&
+                         isValidId(ownerUid) &&
+                         isValidId(chunkId) &&
+                         request.auth.uid == ownerUid &&
+                         incoming().keys().hasAll(['ownerUid', 'chunkType', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['ownerUid', 'chunkType', 'items', 'customClasses', 'createdAt', 'updatedAt']) &&
+                         isValidBackupChunk(incoming(), ownerUid);
+
+        allow update: if isSignedIn() &&
+                         isValidId(ownerUid) &&
+                         isValidId(chunkId) &&
+                         request.auth.uid == ownerUid &&
+                         isValidBackupChunk(incoming(), ownerUid) &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().chunkType == existing().chunkType &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['items', 'customClasses', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(ownerUid) && isValidId(chunkId) && request.auth.uid == ownerUid;
+      }
+
+      // Student & Guardian Feedback Inbox (Write-only create for signed-in users; teacher-only read/update/delete)
+      match /feedback/{feedbackId} {
+        allow get, list, delete: if isSignedIn() && isValidId(ownerUid) && request.auth.uid == ownerUid;
+
+        allow create: if isSignedIn() &&
+                         isValidId(ownerUid) &&
+                         isValidId(feedbackId) &&
+                         incoming().keys().hasAll([
+                           'ownerUid', 'studentLocalId', 'studentDisplayId', 'studentName',
+                           'className', 'rollNumber', 'senderType', 'category',
+                           'message', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'ownerUid', 'studentLocalId', 'studentDisplayId', 'studentName',
+                           'className', 'rollNumber', 'senderName', 'senderPhone',
+                           'senderType', 'category', 'message', 'rating',
+                           'status', 'teacherReply', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().status == 'new' &&
+                         isValidFeedback(incoming(), ownerUid);
+
+        allow update: if isSignedIn() &&
+                         isValidId(ownerUid) &&
+                         isValidId(feedbackId) &&
+                         request.auth.uid == ownerUid &&
+                         isValidFeedback(incoming(), ownerUid) &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().message == existing().message &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'teacherReply', 'updatedAt']);
+      }
+    }
+
+    // 5. Hashed Student Portal Lookup Docs (No List/Scraping Allowed!)
+    match /studentPortals/{lookupHash} {
+      // Students may only fetch an exact 64-char SHA-256 lookup key they derived from their own credentials.
+      allow get: if isSignedIn() && isValidLookupHash(lookupHash);
+      allow list: if false;
+
+      // Only the owning teacher can create, update, or delete student portal entries.
+      allow create: if isSignedIn() &&
+                       isValidLookupHash(lookupHash) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerUid', 'studentLocalId', 'studentName', 'displayId', 'className',
+                         'rollNumber', 'monthlyFee', 'attendanceList', 'resultsList',
+                         'paymentsList', 'examSchedulesList', 'classRoutinesList',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerUid', 'studentLocalId', 'studentName', 'displayId', 'className',
+                         'section', 'rollNumber', 'gender', 'guardianName', 'guardianPhone',
+                         'address', 'dateOfBirth', 'bloodGroup', 'monthlyFee', 'admissionDate',
+                         'notes', 'attendanceList', 'resultsList', 'paymentsList',
+                         'examSchedulesList', 'classRoutinesList', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidStudentPortal(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidLookupHash(lookupHash) &&
+                       isValidStudentPortal(incoming()) &&
+                       existing().ownerUid == request.auth.uid &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'studentLocalId', 'studentName', 'displayId', 'className', 'section',
+                         'rollNumber', 'gender', 'guardianName', 'guardianPhone', 'address',
+                         'dateOfBirth', 'bloodGroup', 'monthlyFee', 'admissionDate', 'notes',
+                         'attendanceList', 'resultsList', 'paymentsList', 'examSchedulesList',
+                         'classRoutinesList', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidLookupHash(lookupHash) &&
+                       existing().ownerUid == request.auth.uid;
+    }
+
+    // 6. Online Admission Applications (Students submit & view own; authorized teacher reviews all)
+    match /admissionApplications/{applicationCode} {
+      allow get: if isSignedIn() &&
+                    isValidAdmissionCode(applicationCode) &&
+                    (isAuthorizedTeacher() || existing().applicantUid == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (isAuthorizedTeacher() || existing().applicantUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidAdmissionCode(applicationCode) &&
+                       incoming().applicantUid == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll([
+                         'applicationCode', 'applicantUid', 'fullName', 'className',
+                         'guardianName', 'guardianPhone', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'applicationCode', 'applicantUid', 'fullName', 'className',
+                         'section', 'gender', 'guardianName', 'guardianPhone',
+                         'address', 'dateOfBirth', 'bloodGroup', 'previousSchool',
+                         'notes', 'status', 'assignedRoll', 'monthlyFee', 'teacherNote',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAdmissionApplication(incoming(), applicationCode);
+
+      allow update: if isAuthorizedTeacher() &&
+                       isValidAdmissionCode(applicationCode) &&
+                       isValidAdmissionApplication(incoming(), applicationCode) &&
+                       incoming().applicantUid == existing().applicantUid &&
+                       incoming().applicationCode == existing().applicationCode &&
+                       incoming().fullName == existing().fullName &&
+                       incoming().guardianPhone == existing().guardianPhone &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'status', 'assignedRoll', 'monthlyFee', 'teacherNote', 'updatedAt'
+                       ]);
+
+      allow delete: if isAuthorizedTeacher() && isValidAdmissionCode(applicationCode);
+    }
+  }
+}

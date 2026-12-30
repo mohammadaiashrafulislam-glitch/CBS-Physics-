@@ -68,6 +68,15 @@ interface PathshalaDao {
     @Query("DELETE FROM exam_results WHERE id = :resultId")
     suspend fun deleteResultById(resultId: Long)
 
+    @Query("DELETE FROM exam_results WHERE id IN (:resultIds)")
+    suspend fun deleteResultsByIds(resultIds: List<Long>)
+
+    @Query("DELETE FROM exam_results WHERE examName = :examName")
+    suspend fun deleteResultsByExam(examName: String)
+
+    @Query("DELETE FROM exam_results WHERE studentId = :studentId AND examName = :examName")
+    suspend fun deleteResultsByStudentAndExam(studentId: Long, examName: String)
+
     // Fee Payments
     @Query("SELECT * FROM fee_payments ORDER BY year DESC, month DESC, paymentDate DESC, id DESC")
     fun observeAllPayments(): Flow<List<FeePaymentEntity>>

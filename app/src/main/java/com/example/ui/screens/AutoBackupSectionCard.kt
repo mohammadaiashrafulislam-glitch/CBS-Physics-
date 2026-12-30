@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudSync
@@ -69,6 +70,8 @@ import com.example.R
 import com.example.ui.PathshalaUiState
 import com.example.ui.components.ShareHelper
 import com.example.ui.components.StatusPill
+import androidx.compose.material3.ButtonDefaults
+import com.example.ui.theme.IconGreen
 import com.example.ui.theme.StatusPaidBgLight
 import com.example.ui.theme.StatusPresentColor
 import com.example.util.AutoBackupInterval
@@ -319,6 +322,49 @@ fun AutoBackupSectionCard(
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.auto_backup_restore_cloud), maxLines = 1)
                         }
+                    }
+                }
+
+                if (backupState.hasDriveScriptTarget && backupState.appsScriptUrl.isNotBlank()) {
+                    OutlinedButton(
+                        onClick = {
+                            val shareMessage = buildString {
+                                appendLine("CBS Physics — শিক্ষার্থী লগইন লিংক")
+                                appendLine()
+                                appendLine("নিজের ফোনে রেজাল্ট, উপস্থিতি ও ফি দেখতে:")
+                                appendLine("১. এই মেসেজটি কপি করুন।")
+                                appendLine("২. CBS Physics অ্যাপ খুলে 'শিক্ষার্থী' ট্যাবে যান।")
+                                appendLine("৩. নিচের Drive লিংক বক্সে Paste (পেস্ট) বাটনে চাপ দিন।")
+                                appendLine("৪. আপনার আইডি/রোল ও যাচাইয়ের সংখ্যা দিয়ে 'আমার তথ্য দেখুন' চাপুন।")
+                                appendLine()
+                                appendLine("লিংক: ${backupState.appsScriptUrl}")
+                            }.trim()
+                            ShareHelper.shareText(
+                                context = context,
+                                title = "শিক্ষার্থীদের লগইন লিংক পাঠান",
+                                content = shareMessage
+                            )
+                        },
+                        enabled = !busy,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = IconGreen),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("auto_backup_share_student_link_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Chat,
+                            contentDescription = null,
+                            tint = IconGreen,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "সব শিক্ষার্থীকে লগইন লিংক পাঠান",
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
                     }
                 }
             }

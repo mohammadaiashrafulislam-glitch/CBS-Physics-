@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.SupportAgent
 import androidx.compose.material.icons.rounded.Add
@@ -600,6 +601,20 @@ fun TeacherContactCard(
                     Spacer(Modifier.width(5.dp))
                     Text(stringResource(R.string.contact_whatsapp_label), maxLines = 1)
                 }
+            }
+            OutlinedButton(
+                onClick = {
+                    ShareHelper.openExternalUrl(context, AcademicConstants.TEACHER_FACEBOOK_URL)
+                },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("teacher_contact_facebook_button")
+            ) {
+                Icon(Icons.Outlined.Language, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.contact_facebook_label), maxLines = 1)
             }
         }
     }

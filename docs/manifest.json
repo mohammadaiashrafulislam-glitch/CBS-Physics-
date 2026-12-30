@@ -1,0 +1,20 @@
+{
+  "name": "CBS Physics — স্মার্ট কোচিং ও রেজাল্ট পোর্টাল",
+  "short_name": "CBS Physics",
+  "description": "শিক্ষার্থী, উপস্থিতি, NCTB 5.00 GPA ফলাফল, মার্কশিট প্রিন্ট, বেতন, অনলাইন ভর্তি ও চ্যাট ব্যবস্থাপনার ওয়েব অ্যাপ।",
+  "start_url": "./app.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0D9488",
+  "background_color": "#F3F6FB",
+  "lang": "bn",
+  "icons": [
+    {
+      "src": "./assets/cbs-physics-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

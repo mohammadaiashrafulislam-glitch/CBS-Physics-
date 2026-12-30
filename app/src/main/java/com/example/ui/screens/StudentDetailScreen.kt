@@ -27,17 +27,28 @@ import androidx.compose.material.icons.outlined.Cake
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Notes
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Article
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Sms
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.outlined.WorkspacePremium
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -83,8 +94,15 @@ import com.example.ui.theme.StatusLateColor
 import com.example.ui.theme.StatusPaidBgLight
 import com.example.ui.theme.StatusPartialBgLight
 import com.example.ui.theme.StatusPresentColor
+import com.example.ui.theme.IconEmerald
+import com.example.ui.theme.IconRoyalBlue
+import com.example.ui.theme.IconViolet
 import com.example.util.DateHelper
+import com.example.util.ExamPositionInfo
 import com.example.util.GradeCalculator
+import com.example.util.StudentDocumentConfigStore
+import com.example.util.StudentDocumentPdfHelper
+import com.example.util.StudentDocumentType
 import com.example.util.displayStudentId
 import com.example.util.formatDecimalBn
 import com.example.util.formatMarks
@@ -111,6 +129,9 @@ fun StudentDetailScreen(
     onDeleteResult: (Long) -> Unit,
     onDeletePayment: (Long) -> Unit,
     onShareStudentId: () -> Unit = {},
+    allStudents: List<StudentEntity> = emptyList(),
+    onDeleteExamResults: ((String) -> Unit)? = null,
+    onOpenDocuments: (StudentDocumentType, String?) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBack() }
@@ -157,6 +178,16 @@ fun StudentDetailScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = { onOpenDocuments(StudentDocumentType.MARKSHEET, null) },
+                        modifier = Modifier.testTag("detail_documents_button")
+                    ) {
+                        Icon(
+                            Icons.Outlined.WorkspacePremium,
+                            contentDescription = "মার্কশিট ও সনদপত্র",
+                            tint = IconEmerald
+                        )
+                    }
                     IconButton(
                         onClick = onShareStudentId,
                         modifier = Modifier.testTag("detail_share_id_button")
@@ -263,13 +294,18 @@ fun StudentDetailScreen(
             }
 
             when (selectedTab) {
-                0 -> InfoTab(student)
+                0 -> InfoTab(student = student, onOpenDocuments = onOpenDocuments)
                 1 -> AttendanceHistoryTab(studentAttendance)
                 2 -> ResultsHistoryTab(
                     student = student,
                     results = studentResults,
+                    allResults = results,
+                    allStudents = allStudents,
+                    attendanceRecords = studentAttendance,
                     onAddResult = onAddResult,
-                    onDeleteResult = onDeleteResult
+                    onDeleteResult = onDeleteResult,
+                    onDeleteExamResults = onDeleteExamResults,
+                    onOpenDocuments = onOpenDocuments
                 )
                 3 -> FeesHistoryTab(
                     student = student,
@@ -306,11 +342,85 @@ fun StudentDetailScreen(
 }
 
 @Composable
-private fun InfoTab(student: StudentEntity) {
+private fun InfoTab(
+    student: StudentEntity,
+    onOpenDocuments: (StudentDocumentType, String?) -> Unit
+) {
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        item {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(
+                        1.dp,
+                        IconEmerald.copy(alpha = 0.35f),
+                        RoundedCornerShape(18.dp)
+                    )
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.WorkspacePremium,
+                            contentDescription = null,
+                            tint = IconEmerald,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column {
+                            Text(
+                                text = "মার্কশিট ও সনদপত্র প্রিন্ট",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                            )
+                            Text(
+                                text = "আলাদা মার্কশিট, চারিত্রিক সনদ, প্রত্যয়ন ও সার্টিফিকেট প্রদান করুন",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            Triple(StudentDocumentType.MARKSHEET, Icons.Outlined.Description, IconEmerald),
+                            Triple(StudentDocumentType.CHARACTER_CERTIFICATE, Icons.Outlined.Verified, Color(0xFF0F5C4D)),
+                            Triple(StudentDocumentType.ATTESTATION_LETTER, Icons.Outlined.Article, IconRoyalBlue),
+                            Triple(StudentDocumentType.CERTIFICATE, Icons.Outlined.WorkspacePremium, IconViolet)
+                        ).forEach { (type, icon, color) ->
+                            FilterChip(
+                                selected = true,
+                                onClick = { onOpenDocuments(type, null) },
+                                leadingIcon = {
+                                    Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+                                },
+                                label = { Text(type.shortLabelBn, fontWeight = FontWeight.SemiBold) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = color.copy(alpha = 0.13f),
+                                    selectedLabelColor = color,
+                                    selectedLeadingIconColor = color
+                                ),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("detail_doc_chip_${type.name.lowercase()}")
+                            )
+                        }
+                    }
+                }
+            }
+        }
         item {
             InfoRowCard(Icons.Outlined.Badge, "স্টুডেন্ট আইডি (পোর্টাল লগইন)", student.displayStudentId())
         }
@@ -459,11 +569,35 @@ private fun AttendanceHistoryTab(records: List<AttendanceEntity>) {
 private fun ResultsHistoryTab(
     student: StudentEntity,
     results: List<ExamResultEntity>,
+    allResults: List<ExamResultEntity>,
+    allStudents: List<StudentEntity>,
+    attendanceRecords: List<AttendanceEntity>,
     onAddResult: () -> Unit,
-    onDeleteResult: (Long) -> Unit
+    onDeleteResult: (Long) -> Unit,
+    onDeleteExamResults: ((String) -> Unit)? = null,
+    onOpenDocuments: (StudentDocumentType, String?) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
-    val grouped = remember(results) { results.groupBy { it.examName } }
+    val grouped = remember(results) {
+        results.groupBy { it.examName }.mapValues { (_, list) -> list.sortedBy { it.subject } }
+    }
+    val classmateIds = remember(allStudents, student.className) {
+        if (allStudents.isEmpty()) null
+        else allStudents.filter { it.className == student.className }.map { it.id }.toSet()
+    }
+    val positionsByExam = remember(allResults, classmateIds, student.id) {
+        allResults.groupBy { it.examName }.mapValues { (_, examList) ->
+            val scoped = if (classmateIds != null) {
+                examList.filter { it.studentId in classmateIds }
+            } else {
+                examList
+            }
+            GradeCalculator.computeExamPositions(scoped)[student.id]
+        }
+    }
+
+    var pendingDeleteSubject by remember { mutableStateOf<ExamResultEntity?>(null) }
+    var pendingDeleteExam by remember { mutableStateOf<Pair<String, List<ExamResultEntity>>?>(null) }
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
@@ -489,13 +623,19 @@ private fun ResultsHistoryTab(
                 val grade = GradeCalculator.averageGpa(examResults)
                 val obtained = examResults.sumOf { it.obtainedMarks }
                 val full = examResults.sumOf { it.fullMarks }
+                val pct = GradeCalculator.percentage(obtained, full)
+                val posInfo: ExamPositionInfo? = positionsByExam[examName]
                 item(key = "exam_$examName") {
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surface,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                            .border(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                                RoundedCornerShape(18.dp)
+                            )
                     ) {
                         Column(
                             modifier = Modifier.padding(14.dp),
@@ -506,10 +646,13 @@ private fun ResultsHistoryTab(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
-                                    Text(examName, style = MaterialTheme.typography.titleMedium)
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        "মোট ${obtained.formatMarks()}/${full.formatMarks()} • জিপিএ ${grade.gpa.formatDecimalBn(2)}",
+                                        examName,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                    Text(
+                                        "মোট ${obtained.formatMarks()}/${full.formatMarks()} (${pct.roundToInt().toBengaliDigits()}%) • জিপিএ ${grade.gpa.formatDecimalBn(2)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -522,36 +665,159 @@ private fun ResultsHistoryTab(
                                     )
                                     IconButton(
                                         onClick = {
+                                            val config = StudentDocumentConfigStore.getConfig(context)
+                                            val serial = StudentDocumentConfigStore.formatSerialNumber(
+                                                StudentDocumentConfigStore.consumeNextSerial(context),
+                                                StudentDocumentType.MARKSHEET.serialPrefix
+                                            )
+                                            val attPct = if (attendanceRecords.isNotEmpty()) {
+                                                val present = attendanceRecords.count {
+                                                    it.status == AttendanceStatus.PRESENT.key || it.status == AttendanceStatus.LATE.key
+                                                }
+                                                ((present * 100.0) / attendanceRecords.size).roundToInt()
+                                            } else null
+                                            val html = StudentDocumentPdfHelper.buildIndividualMarksheetHtml(
+                                                student = student,
+                                                examTitle = examName,
+                                                results = examResults,
+                                                positionInfo = posInfo,
+                                                config = config,
+                                                serialNo = serial,
+                                                attendancePercent = attPct
+                                            )
+                                            StudentDocumentPdfHelper.printStudentDocument(
+                                                context = context,
+                                                html = html,
+                                                jobTitle = "${student.fullName}_${examName}_মার্কশিট",
+                                                isLandscape = false
+                                            )
+                                        },
+                                        modifier = Modifier.testTag("detail_print_exam_$examName")
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.Print,
+                                            contentDescription = "মার্কশিট প্রিন্ট / PDF",
+                                            tint = IconEmerald,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
                                             ShareHelper.shareText(
                                                 context,
                                                 "${student.fullName} নম্বরপত্র",
-                                                shareMarksheetText(student, examName, examResults)
+                                                shareMarksheetText(student, examName, examResults, posInfo)
                                             )
                                         }
                                     ) {
-                                        Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.share_marksheet))
+                                        Icon(
+                                            Icons.Outlined.Share,
+                                            contentDescription = stringResource(R.string.share_marksheet),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { pendingDeleteExam = examName to examResults },
+                                        modifier = Modifier.testTag("detail_cancel_exam_$examName")
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.DeleteSweep,
+                                            contentDescription = stringResource(R.string.cancel_student_marksheet_button),
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
                                 }
                             }
-                            examResults.forEach { res ->
-                                val g = GradeCalculator.evaluate(res.obtainedMarks, res.fullMarks)
+                            if (posInfo != null) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(res.subject, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                    Text(
-                                        "${res.obtainedMarks.formatMarks()}/${res.fullMarks.formatMarks()} (${g.letter})",
-                                        style = MaterialTheme.typography.labelLarge
+                                    PositionBadgePill(
+                                        position = posInfo.position,
+                                        isPass = posInfo.isPass,
+                                        showOrdinalSuffix = true
                                     )
-                                    IconButton(onClick = { onDeleteResult(res.id) }) {
-                                        Icon(
-                                            Icons.Outlined.Delete,
-                                            contentDescription = stringResource(R.string.action_delete),
-                                            tint = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.size(18.dp)
+                                    Text(
+                                        text = "মোট ${posInfo.totalStudents.toBengaliDigits()} জনের মধ্যে",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.subject_history_col),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
+                                        Text(
+                                            text = stringResource(R.string.subject_marks_col),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(end = 36.dp)
+                                        )
+                                    }
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                    examResults.forEachIndexed { idx, res ->
+                                        val g = GradeCalculator.evaluate(res.obtainedMarks, res.fullMarks)
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(start = 12.dp, end = 2.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .padding(vertical = 8.dp)
+                                            ) {
+                                                Text(
+                                                    res.subject,
+                                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                if (res.examDate.isNotBlank()) {
+                                                    Text(
+                                                        DateHelper.formatDisplayBn(res.examDate),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                "${res.obtainedMarks.formatMarks()}/${res.fullMarks.formatMarks()} (${g.letter})",
+                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                                color = if (g.isPass) StatusPresentColor else StatusAbsentColor
+                                            )
+                                            IconButton(onClick = { pendingDeleteSubject = res }) {
+                                                Icon(
+                                                    Icons.Outlined.Delete,
+                                                    contentDescription = "${res.subject} মার্ক বাতিল",
+                                                    tint = MaterialTheme.colorScheme.error,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+                                        if (idx < examResults.lastIndex) {
+                                            HorizontalDivider(
+                                                modifier = Modifier.padding(horizontal = 12.dp),
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -560,6 +826,75 @@ private fun ResultsHistoryTab(
                 }
             }
         }
+    }
+
+    val subjectToDelete = pendingDeleteSubject
+    if (subjectToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDeleteSubject = null },
+            title = { Text(stringResource(R.string.delete_subject_mark_title)) },
+            text = {
+                Text(
+                    "${student.fullName}-এর \"${subjectToDelete.subject}\" বিষয়ের মার্ক (${subjectToDelete.obtainedMarks.formatMarks()}/${subjectToDelete.fullMarks.formatMarks()}) মুছে ফেলা হবে।"
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDeleteSubject = null
+                        onDeleteResult(subjectToDelete.id)
+                    }
+                ) {
+                    Text(
+                        stringResource(R.string.action_delete),
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteSubject = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    val examToDelete = pendingDeleteExam
+    if (examToDelete != null) {
+        val (examName, examList) = examToDelete
+        AlertDialog(
+            onDismissRequest = { pendingDeleteExam = null },
+            title = { Text("পরীক্ষার ফলাফল বাতিল করবেন?") },
+            text = {
+                Text(
+                    "${student.fullName}-এর \"$examName\" পরীক্ষার ${examList.size.toBengaliDigits()}টি বিষয়ের সব নম্বর মুছে ফেলা হবে।"
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDeleteExam = null
+                        if (onDeleteExamResults != null) {
+                            onDeleteExamResults(examName)
+                        } else {
+                            examList.forEach { onDeleteResult(it.id) }
+                        }
+                    }
+                ) {
+                    Text(
+                        stringResource(R.string.cancel_student_marksheet_button),
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteExam = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }
 

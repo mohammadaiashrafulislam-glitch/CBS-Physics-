@@ -99,8 +99,28 @@ class PathshalaRepository(private val dao: PathshalaDao) {
         }
     }
 
+    suspend fun saveResultsBulk(results: List<ExamResultEntity>) {
+        if (results.isNotEmpty()) {
+            dao.insertResults(results)
+        }
+    }
+
     suspend fun deleteResult(resultId: Long) {
         dao.deleteResultById(resultId)
+    }
+
+    suspend fun deleteResultsByIds(resultIds: List<Long>) {
+        if (resultIds.isNotEmpty()) {
+            dao.deleteResultsByIds(resultIds)
+        }
+    }
+
+    suspend fun deleteResultsForExam(examName: String) {
+        dao.deleteResultsByExam(examName)
+    }
+
+    suspend fun deleteResultsForStudentExam(studentId: Long, examName: String) {
+        dao.deleteResultsByStudentAndExam(studentId, examName)
     }
 
     suspend fun recordPayment(payment: FeePaymentEntity): Long {
@@ -172,5 +192,16 @@ class PathshalaRepository(private val dao: PathshalaDao) {
             examSchedules = payload.examSchedules.size,
             classRoutines = payload.classRoutines.size
         )
+    }
+
+    suspend fun restoreStudentBundle(bundle: com.example.util.RecycledStudentBundle) {
+        dao.insertStudent(bundle.student)
+        if (bundle.attendance.isNotEmpty()) dao.upsertAttendanceList(bundle.attendance)
+        if (bundle.results.isNotEmpty()) dao.insertResults(bundle.results)
+        if (bundle.payments.isNotEmpty()) dao.insertPayments(bundle.payments)
+    }
+
+    suspend fun restoreApplication(application: AdmissionApplicationEntity) {
+        dao.insertApplication(application)
     }
 }

@@ -115,6 +115,9 @@ fun DashboardScreen(
     onNavigateToFees: () -> Unit,
     isAutoBackupActive: Boolean = false,
     isSmsGatewayReady: Boolean = false,
+    unreadChatCount: Int = 0,
+    onOpenChatInbox: () -> Unit = {},
+    onOpenDocuments: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -203,15 +206,27 @@ fun DashboardScreen(
                 isSmsGatewayReady = isSmsGatewayReady,
                 pendingAdmissionsCount = pendingApplications,
                 todayClassesCount = todayRoutines.size,
+                unreadChatCount = unreadChatCount,
                 onBackupClick = onExportDataClick,
                 onSmsGatewayClick = onOpenSmsGatewayClick,
                 onAdmissionClick = onOpenAdmissionClick,
-                onRoutineClick = onOpenClassRoutineClick
+                onRoutineClick = onOpenClassRoutineClick,
+                onChatClick = onOpenChatInbox
             )
         }
 
         // Interactive 2x2 KPI Grid
         item {
+            val attendancePct = if (todaySummary.marked > 0) {
+                "${(todaySummary.presentRate * 100).roundToInt().toBengaliDigits()}%"
+            } else {
+                "—"
+            }
+            val attendanceSubtitle = if (todaySummary.marked > 0) {
+                "উপ: ${todaySummary.present.toBengaliDigits()} • অনু: ${todaySummary.absent.toBengaliDigits()}"
+            } else {
+                "আজ নেওয়া হয়নি"
+            }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -224,29 +239,16 @@ fun DashboardScreen(
                         icon = Icons.Outlined.Groups,
                         accentColor = IconRoyalBlue,
                         onClick = onNavigateToStudents,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("kpi_students_card")
+                        modifier = Modifier.weight(1f).testTag("kpi_students_card")
                     )
-                    val attendancePct = if (todaySummary.marked > 0) {
-                        "${(todaySummary.presentRate * 100).roundToInt().toBengaliDigits()}%"
-                    } else {
-                        "—"
-                    }
                     KpiCard(
                         title = stringResource(R.string.stat_today_attendance),
                         value = attendancePct,
-                        subtitle = if (todaySummary.marked > 0) {
-                            "উপ: ${todaySummary.present.toBengaliDigits()} • অনু: ${todaySummary.absent.toBengaliDigits()}"
-                        } else {
-                            "আজ নেওয়া হয়নি"
-                        },
+                        subtitle = attendanceSubtitle,
                         icon = Icons.Outlined.FactCheck,
                         accentColor = IconGreen,
                         onClick = onTakeAttendanceClick,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("kpi_attendance_card")
+                        modifier = Modifier.weight(1f).testTag("kpi_attendance_card")
                     )
                 }
                 Row(
@@ -260,9 +262,7 @@ fun DashboardScreen(
                         icon = Icons.Outlined.AccountBalanceWallet,
                         accentColor = IconViolet,
                         onClick = onNavigateToFees,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("kpi_collection_card")
+                        modifier = Modifier.weight(1f).testTag("kpi_collection_card")
                     )
                     KpiCard(
                         title = stringResource(R.string.stat_pending_dues),
@@ -271,9 +271,7 @@ fun DashboardScreen(
                         icon = Icons.Outlined.WarningAmber,
                         accentColor = IconOrange,
                         onClick = onNavigateToFees,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("kpi_dues_card")
+                        modifier = Modifier.weight(1f).testTag("kpi_dues_card")
                     )
                 }
             }
@@ -343,7 +341,10 @@ fun DashboardScreen(
                     onOpenRoutine = onOpenClassRoutineClick,
                     onOpenAdmission = onOpenAdmissionClick,
                     onOpenSms = onSendSmsClick,
-                    onOpenBackup = onExportDataClick
+                    onOpenBackup = onExportDataClick,
+                    unreadChatCount = unreadChatCount,
+                    onOpenChat = onOpenChatInbox,
+                    onOpenDocuments = onOpenDocuments
                 )
             }
         }

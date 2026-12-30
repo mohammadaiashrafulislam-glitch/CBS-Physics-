@@ -97,6 +97,62 @@
     <string name="empty_results_body">শিক্ষার্থীদের বিষয়ের নম্বর যোগ করুন, স্বয়ংক্রিয়ভাবে গ্রেড ও জিপিএ হিসাব হবে।</string>
     <string name="marksheet_title">শিক্ষার্থীর নম্বরপত্র</string>
     <string name="share_marksheet">নম্বরপত্র শেয়ার</string>
+    <string name="cancel_exam_results_button">এই পরীক্ষার সব ফলাফল বাতিল</string>
+    <string name="cancel_exam_results_class_button">এই শ্রেণির ফলাফল বাতিল</string>
+    <string name="cancel_student_marksheet_button">নম্বরপত্র বাতিল</string>
+    <string name="delete_subject_mark_title">বিষয়ের মার্ক বাতিল করবেন?</string>
+    <string name="all_subjects_chip">সব বিষয়</string>
+    <string name="multi_select_marks_button">মার্ক করে বাতিল</string>
+    <string name="cancel_selected_subject_button">বিষয়ের সব ফলাফল বাতিল</string>
+    <string name="cancel_selected_subject_confirm_title">বিষয়ের সব ফলাফল বাতিল করবেন?</string>
+    <string name="multi_select_select_all">সব মার্ক করুন</string>
+    <string name="multi_select_clear">বাদ দিন</string>
+    <string name="multi_select_delete_confirm_title">নির্বাচিত মার্ক বাতিল করবেন?</string>
+    <string name="all_exams_combined_chip">সকল পরীক্ষা (একসাথে)</string>
+    <string name="combined_results_title">সকল পরীক্ষার সম্মিলিত ফলাফল</string>
+    <string name="grand_total_label">সর্বমোট (সকল পরীক্ষা)</string>
+    <string name="merit_top_title">মেধা তালিকা (শীর্ষ ৩)</string>
+    <string name="subject_history_col">বিষয়ের নাম</string>
+    <string name="subject_marks_col">প্রাপ্ত নম্বর ও গ্রেড</string>
+    <string name="bulk_marks_button">একসাথে সবার নম্বর বসান</string>
+    <string name="bulk_marks_title">একসাথে সবার নম্বর বসান</string>
+    <string name="bulk_marks_subtitle">প্রতিটি নামের পাশে নম্বর লিখে এক ক্লিকে সবগুলো সংরক্ষণ করুন।</string>
+    <string name="bulk_marks_save_all">সবগুলো সংরক্ষণ করুন</string>
+    <string name="bulk_marks_hint">নম্বর</string>
+    <string name="bulk_marks_skip_note">খালি ঘরগুলো বাদ যাবে (অনুপস্থিত শিক্ষার্থীর ঘর খালি রাখুন)</string>
+    <string name="daily_result_sms_button">সবার ফলাফল SMS পাঠান</string>
+    <string name="daily_result_sms_title">দৈনিক ফলাফল SMS</string>
+    <string name="daily_result_sms_subtitle">প্রতিটি অভিভাবকের কাছে নিজ নিজ সন্তানের আলাদা ফলাফল SMS পাঠান।</string>
+    <string name="daily_result_sms_scope_today">আজকের ফলাফল</string>
+    <string name="daily_result_sms_scope_exam">নির্বাচিত পরীক্ষা</string>
+    <string name="daily_result_sms_note_label">অতিরিক্ত নোট / আগামী ক্লাসের তথ্য (ঐচ্ছিক)</string>
+    <string name="daily_result_sms_send_next">পরের জনকে SMS পাঠান</string>
+    <string name="daily_result_sms_auto_bulk">সবাইকে একসাথে পাঠান (গেটওয়ে)</string>
+    <string name="daily_result_sms_empty">এই ফিল্টারে কোনো ফলাফল পাওয়া যায়নি। অন্য তারিখ বা পরীক্ষা বেছে নিন।</string>
+    <string name="daily_result_sms_gateway_hint">এক ক্লিকে সবার ফলাফল অটো পাঠাতে বিকাশ-রিচার্জযোগ্য SMS গেটওয়ে সেটআপ করুন।</string>
+    <string name="scan_result_button">ছবি তুলে ফলাফল আপডেট</string>
+    <string name="scan_result_title">ছবি থেকে ফলাফল আপডেট</string>
+    <string name="scan_result_subtitle">খাতা বা রেজাল্ট শিটের ছবি তুলুন বা আপলোড করুন — AI স্বয়ংক্রিয়ভাবে নম্বর পড়ে আপডেট করবে।</string>
+    <string name="scan_result_camera">ক্যামেরা দিয়ে ছবি</string>
+    <string name="scan_result_gallery">গ্যালারি থেকে আপলোড</string>
+    <string name="scan_result_scanning">ছবি থেকে ফলাফল পড়া হচ্ছে...</string>
+    <string name="scan_result_apply_button">সবগুলো সংরক্ষণ ও আপডেট</string>
+    <string name="scan_result_retry">আবার স্ক্যান করুন</string>
+    <string name="scan_result_no_entries">ছবিতে কোনো স্পষ্ট পরীক্ষার নম্বর পাওয়া যায়নি। আরও পরিষ্কার ছবি দিন।</string>
+    <string name="scan_result_pick_student">শিক্ষার্থী বাছাই করুন *</string>
+    <string name="scan_result_badge_update">আপডেট</string>
+    <string name="scan_result_badge_new">নতুন</string>
+    <string name="gsheet_import_button">Google Sheet থেকে ফলাফল</string>
+    <string name="gsheet_import_title">Google Sheet ফলাফল আমদানি</string>
+    <string name="gsheet_import_subtitle">CSV ফাইল আপলোড করুন অথবা Sheet লিংক দিন — নামের সাথে মিলিয়ে নম্বর স্বয়ংক্রিয়ভাবে যোগ ও আপডেট হবে।</string>
+    <string name="gsheet_pick_csv_button">Google Sheet / CSV ফাইল আপলোড</string>
+    <string name="gsheet_url_label">Google Sheet লিংক (HTTPS)</string>
+    <string name="feedback_inbox_title">শিক্ষার্থী চ্যাট ইনবক্স</string>
+    <string name="feedback_inbox_menu">শিক্ষার্থী চ্যাট</string>
+    <string name="feedback_send_title">শিক্ষকের সাথে চ্যাট</string>
+    <string name="feedback_send_subtitle">পড়াশোনা, ফলাফল বা যেকোনো প্রশ্ন সরাসরি শিক্ষকের সাথে চ্যাট করুন।</string>
+    <string name="feedback_send_button">পাঠান</string>
+    <string name="feedback_empty">এখনও কোনো চ্যাট বার্তা আসেনি।</string>
 
     <!-- Fees -->
     <string name="fee_expected">মোট প্রাপ্য</string>
@@ -149,7 +205,7 @@
     <string name="admission_reject">বাতিল</string>
     <string name="admission_share_form">ভর্তি ফর্ম শেয়ার করুন</string>
     <string name="admission_import_button">আবেদন তালিকায় যোগ করুন</string>
-    <string name="admission_cloud_note">সরাসরি ক্লাউড সিঙ্কের জন্য Firebase চালু করা হয়নি; তাই আবেদনগুলো এই ডিভাইসে সংরক্ষিত থাকে এবং WhatsApp, SMS বা নিজস্ব Google Form লিংকের মাধ্যমে অনলাইনে গ্রহণ করা যায়।</string>
+    <string name="admission_cloud_note">শিক্ষার্থীরা অ্যাপ থেকেই সরাসরি অনলাইনে ভর্তি আবেদন জমা দিতে পারবে। এখানে রিফ্রেশ বাটনে ট্যাপ করলে ক্লাউড থেকে নতুন আবেদনগুলো স্বয়ংক্রিয়ভাবে চলে আসবে।</string>
 
     <!-- App Login & Lock -->
     <string name="auth_setup_title">অ্যাপ অ্যাকাউন্ট সেটআপ</string>
@@ -167,7 +223,8 @@
     <string name="auth_error_short_password">পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।</string>
     <string name="auth_error_mismatch">দুটি পাসওয়ার্ড এক নয়।</string>
     <string name="auth_error_wrong_credentials">জিমেইল আইডি বা পাসওয়ার্ড সঠিক নয়।</string>
-    <string name="action_lock_app">অ্যাপ লক করুন</string>
+    <string name="auth_error_teacher_only">শুধুমাত্র অনুমোদিত শিক্ষক অ্যাকাউন্ট দিয়েই শিক্ষক প্যানেলে লগইন করা যাবে।</string>
+    <string name="action_lock_app">লগআউট (অ্যাপ লক)</string>
     <string name="action_change_password">পাসওয়ার্ড পরিবর্তন</string>
     <string name="auth_account_section_title">অ্যাকাউন্ট ও নিরাপত্তা</string>
 
@@ -233,6 +290,16 @@
     <!-- Custom Exam Schedule -->
     <string name="results_tab_schedule">পরীক্ষার সূচি</string>
     <string name="results_tab_marksheet">ফলাফল ও মেধাতালিকা</string>
+    <string name="results_tab_view">ফলাফল</string>
+    <string name="results_tab_add_marks">মার্ক এড</string>
+    <string name="add_marks_section_title">নম্বর যোগ ও আপডেট করুন</string>
+    <string name="add_marks_section_subtitle">পছন্দমতো পদ্ধতি বেছে নিয়ে দ্রুত শিক্ষার্থীদের নম্বর যোগ বা আপডেট করুন।</string>
+    <string name="export_print_sheet_button">Google Sheet / প্রিন্ট</string>
+    <string name="export_print_sheet_title">Google Sheet ও প্রিন্ট</string>
+    <string name="export_print_sheet_subtitle">সকল ফলাফল স্প্রেডশিট আকারে সেভ, শেয়ার অথবা সরাসরি A4 পেপারে প্রিন্ট/PDF করুন।</string>
+    <string name="print_results_pdf_button">প্রিন্ট করুন / PDF সেভ</string>
+    <string name="share_google_sheet_button">Google Sheet / Drive-এ পাঠান</string>
+    <string name="save_google_sheet_csv_button">ফোনে CSV (Google Sheet) সেভ</string>
     <string name="exam_schedule_add_title">নতুন পরীক্ষা যোগ করুন</string>
     <string name="exam_schedule_edit_title">পরীক্ষা সম্পাদনা করুন</string>
     <string name="exam_schedule_title_label">পরীক্ষার নাম *</string>
@@ -259,15 +326,15 @@
     <string name="auth_mode_teacher">শিক্ষক</string>
     <string name="auth_mode_student">শিক্ষার্থী</string>
     <string name="student_login_title">শিক্ষার্থী পোর্টাল</string>
-    <string name="student_login_subtitle">আপনার স্টুডেন্ট আইডি, রোল অথবা মোবাইল নম্বর এবং যাচাইয়ের জন্য রোল/মোবাইলের শেষ ৪ সংখ্যা দিয়ে তথ্য ও রেজাল্ট দেখুন।</string>
-    <string name="student_id_label">আইডি / রোল / মোবাইল নম্বর</string>
-    <string name="student_verify_label">রোল বা মোবাইলের শেষ ৪+ সংখ্যা</string>
+    <string name="student_login_subtitle">আপনার নিবন্ধিত মোবাইল নম্বর এবং রোল নম্বর — এই দুটি তথ্য ছাড়া লগইন করা যাবে না।</string>
+    <string name="student_id_label">মোবাইল নম্বর *</string>
+    <string name="student_verify_label">রোল নম্বর *</string>
     <string name="student_login_button">আমার তথ্য দেখুন</string>
-    <string name="student_login_error_id">সঠিক স্টুডেন্ট আইডি (যেমন: CBS-0001), রোল অথবা মোবাইল নম্বর লিখুন।</string>
-    <string name="student_login_error_verify">যাচাইয়ের জন্য রোল নম্বর অথবা অভিভাবকের মোবাইলের শেষ ৪+ সংখ্যা লিখুন।</string>
-    <string name="student_login_error_no_data">এই ফোনে এখনও আপনার কোনো তথ্য লোড নেই। শিক্ষকের দেওয়া শিক্ষার্থী কার্ড অথবা Drive লিংক নিচে যোগ করুন।</string>
-    <string name="student_login_error_not_found">এই আইডি, রোল বা মোবাইল নম্বরে কোনো শিক্ষার্থী পাওয়া যায়নি।</string>
-    <string name="student_login_error_verify_mismatch">শিক্ষার্থী পাওয়া গেছে, কিন্তু রোল বা মোবাইলের শেষ ৪+ সংখ্যা মেলেনি। আবার যাচাই করুন।</string>
+    <string name="student_login_error_id">শিক্ষকের কাছে নিবন্ধিত সঠিক মোবাইল নম্বর লিখুন (কমপক্ষে ৭-১১ ডিজিট)।</string>
+    <string name="student_login_error_verify">আপনার সঠিক রোল নম্বর লিখুন।</string>
+    <string name="student_login_error_no_data">ক্লাউডের সাথে সংযুক্ত হয়ে আপনার নিবন্ধিত মোবাইল নম্বর ও রোল নম্বর দিয়ে লগইন করুন।</string>
+    <string name="student_login_error_not_found">এই মোবাইল নম্বরে কোনো শিক্ষার্থী পাওয়া যায়নি।</string>
+    <string name="student_login_error_verify_mismatch">মোবাইল নম্বর মিলেছে, কিন্তু রোল নম্বর মেলেনি। সঠিক রোল নম্বর দিয়ে আবার চেষ্টা করুন।</string>
     <string name="student_sync_section_title">শিক্ষকের দেওয়া কার্ড / Drive লিংক</string>
     <string name="student_sync_pick_file">শিক্ষার্থী কার্ড বাছাই করুন</string>
     <string name="student_sync_drive_label">শিক্ষকের Google Drive লিংক (HTTPS)</string>
@@ -293,6 +360,8 @@
     <string name="contact_teacher_title">শিক্ষকের সাথে যোগাযোগ</string>
     <string name="contact_call_label">কল</string>
     <string name="contact_whatsapp_label">WhatsApp</string>
+    <string name="contact_facebook_label">ফেসবুক পেজ</string>
+    <string name="menu_item_facebook_page">ফেসবুক পেজ</string>
 
     <!-- Three-dot Overflow Menu -->
     <string name="menu_label_short">মেনু</string>
@@ -339,4 +408,57 @@
     <string name="class_routine_share_tooltip">রুটিন SMS / শেয়ার</string>
     <string name="portal_section_class_routine">সাপ্তাহিক ক্লাস রুটিন</string>
     <string name="portal_section_exam_schedule">পরীক্ষার সূচি</string>
+    <string name="quick_links_title">আলাদা লিংকসমূহ</string>
+    <string name="quick_links_menu_item">ফলাফল, মেধা ও এন্ট্রি লিংক</string>
+    <string name="quick_link_results_title">ফলাফল দেখার লিংক</string>
+    <string name="quick_link_merit_title">মেধা তালিকা দেখার লিংক</string>
+    <string name="quick_link_entry_title">ডাটা এন্ট্রি লিংক (শুধু শিক্ষক)</string>
+    <string name="recycle_bin_title">রিসাইকেল বিন</string>
+    <string name="recycle_bin_subtitle">মুছে ফেলা শিক্ষার্থী, ফলাফল, বেতন ও সূচি এখান থেকে আবার ফিরিয়ে আনতে পারবেন।</string>
+    <string name="recycle_bin_menu_item">রিসাইকেল বিন</string>
+    <string name="recycle_bin_empty_title">রিসাইকেল বিন খালি আছে</string>
+    <string name="recycle_bin_empty_body">কোনো কিছু মুছে ফেললে সেটি এখানে জমা থাকবে, যাতে প্রয়োজনে আবার পুনরুদ্ধার করতে পারেন।</string>
+    <string name="recycle_bin_restore_button">পুনরুদ্ধার করুন</string>
+    <string name="recycle_bin_empty_all_button">রিসাইকেল বিন খালি করুন</string>
+
+    <!-- PDF Multi-Subject Result Import -->
+    <string name="pdf_import_button">PDF থেকে ফলাফল আপলোড</string>
+    <string name="pdf_import_title">PDF থেকে ফলাফল আপলোড</string>
+    <string name="pdf_import_subtitle">PDF রেজাল্ট শিট আপলোড করে সকল শিক্ষার্থীর একাধিক বিষয়ের মার্ক একসাথে সংরক্ষণ করুন।</string>
+    <string name="pdf_import_pick_button">PDF ফাইল বাছাই করুন</string>
+    <string name="pdf_import_add_row">নতুন বিষয় / মার্ক যোগ করুন</string>
+    <string name="pdf_import_add_subject_for_student">+ আরেকটি বিষয়</string>
+    <string name="pdf_import_save_button">ফলাফল সংরক্ষণ করুন</string>
+
+    <!-- Facebook Page Link -->
+    <string name="quick_link_facebook_title">CBS Physics ফেসবুক পেজ</string>
+    <string name="quick_link_facebook_subtitle">সর্বশেষ আপডেট, নোটিশ ও ক্লাসের খবরের জন্য আমাদের অফিসিয়াল ফেসবুক পেজ।</string>
+
+    <!-- Public Student Online Admission -->
+    <string name="open_public_admission_cta">নতুন শিক্ষার্থী? অনলাইনে ভর্তি আবেদন করুন</string>
+    <string name="public_admission_title">অনলাইন ভর্তি আবেদন</string>
+    <string name="public_admission_tab_form">ভর্তি ফর্ম</string>
+    <string name="public_admission_tab_my_apps">আমার আবেদন</string>
+    <string name="public_admission_refresh">রিফ্রেশ করুন</string>
+    <string name="public_admission_signed_in_label">সংযুক্ত Google অ্যাকাউন্ট</string>
+    <string name="public_admission_google_prompt">আবেদন নিরাপদে জমা দিতে ও অনুমোদনের অবস্থা জানতে Google অ্যাকাউন্ট দিয়ে সংযুক্ত হোন।</string>
+    <string name="public_admission_google_button">Google দিয়ে সংযুক্ত হোন</string>
+    <string name="public_admission_form_intro">আপনার সঠিক তথ্য দিয়ে নিচের ফর্মটি পূরণ করুন। জমা দেওয়ার সাথে সাথে শিক্ষকের অ্যাপে পৌঁছে যাবে।</string>
+    <string name="public_admission_address_label">পূর্ণ ঠিকানা *</string>
+    <string name="public_admission_submit_button">অনলাইন আবেদন জমা দিন</string>
+    <string name="public_admission_success_title">আবেদন সফলভাবে জমা হয়েছে!</string>
+    <string name="public_admission_success_body">শিক্ষক আপনার আবেদনটি যাচাই করে অনুমোদন দিলে রোল নম্বর ও বেতনের তথ্য \"আমার আবেদন\" ট্যাবে দেখতে পারবেন।</string>
+    <string name="public_admission_check_status">আবেদনের অবস্থা দেখুন</string>
+    <string name="admission_sync_cloud">ক্লাউড থেকে আবেদন আনুন</string>
+
+    <!-- Chrome / WWW Web App Link -->
+    <string name="quick_link_webapp_title">ওয়েব ব্রাউজার (Chrome / WWW) লিংক</string>
+    <string name="quick_link_webapp_subtitle">APK ছাড়াই মোবাইল বা কম্পিউটারের Chrome ব্রাউজারে ব্যবহারের লাইভ www / ওয়েব লিংক সংরক্ষণ ও শেয়ার করুন।</string>
+    <string name="quick_link_webapp_placeholder">যেমন: https://www.yourdomain.com/app.html</string>
+    <string name="quick_link_webapp_save">সংরক্ষণ</string>
+    <string name="quick_link_webapp_open_chrome">Chrome</string>
+    <string name="quick_link_webapp_saved_msg">ওয়েব অ্যাপ লিংক সংরক্ষণ হয়েছে।</string>
+    <string name="quick_link_webapp_cleared_msg">ওয়েব অ্যাপ লিংক মুছে ফেলা হয়েছে।</string>
+    <string name="quick_link_webapp_empty_hint">GitHub Pages বা নিজস্ব www. লিংক বসিয়ে সংরক্ষণ করুন।</string>
+    <string name="quick_link_webapp_invalid_error">সঠিক www বা https:// ওয়েব লিংক দিন (যেমন: https://www.example.com/app.html)</string>
 </resources>

@@ -17,6 +17,7 @@ object AcademicConstants {
     const val TEACHER_PHONE_DISPLAY = "০১৮২৭-২৭৯২১০"
     const val TEACHER_PHONE_RAW = "01827279210"
     const val TEACHER_WHATSAPP_URL = "https://wa.me/8801827279210?s=t"
+    const val TEACHER_FACEBOOK_URL = "https://www.facebook.com/share/1Kbp7zS5ge/"
 
     val classes = listOf(
         "প্লে",
@@ -196,6 +197,81 @@ object GradeCalculator {
         if (full <= 0.0) return 0.0
         return (obtained / full) * 100.0
     }
+
+    fun computeExamPositions(examResults: List<ExamResultEntity>): Map<Long, ExamPositionInfo> {
+        if (examResults.isEmpty()) return emptyMap()
+        val summaries = examResults.groupBy { it.studentId }.map { (studentId, list) ->
+            val obtained = list.sumOf { it.obtainedMarks }
+            val full = list.sumOf { it.fullMarks }
+            val pct = percentage(obtained, full)
+            val pass = averageGpa(list).isPass
+            ExamPositionSummary(studentId, obtained, full, pct, pass)
+        }.sortedWith(
+            compareByDescending<ExamPositionSummary> { it.isPass }
+                .thenByDescending { (it.percentage * 100.0).roundToInt() }
+                .thenByDescending { (it.totalObtained * 100.0).roundToInt() }
+        )
+
+        val total = summaries.size
+        val result = mutableMapOf<Long, ExamPositionInfo>()
+        var currentRank = 0
+        var prevKey: Triple<Boolean, Int, Int>? = null
+        summaries.forEachIndexed { index, item ->
+            val key = Triple(
+                item.isPass,
+                (item.percentage * 100.0).roundToInt(),
+                (item.totalObtained * 100.0).roundToInt()
+            )
+            if (key != prevKey) {
+                currentRank = index + 1
+                prevKey = key
+            }
+            result[item.studentId] = ExamPositionInfo(
+                position = currentRank,
+                totalStudents = total,
+                isPass = item.isPass,
+                totalObtained = item.totalObtained,
+                totalFull = item.totalFull,
+                percentage = item.percentage
+            )
+        }
+        return result
+    }
+}
+
+private data class ExamPositionSummary(
+    val studentId: Long,
+    val totalObtained: Double,
+    val totalFull: Double,
+    val percentage: Double,
+    val isPass: Boolean
+)
+
+data class ExamPositionInfo(
+    val position: Int,
+    val totalStudents: Int,
+    val isPass: Boolean,
+    val totalObtained: Double,
+    val totalFull: Double,
+    val percentage: Double
+)
+
+fun formatPositionBn(position: Int): String {
+    if (position <= 0) return "-"
+    val bn = position.toBengaliDigits()
+    return when (position) {
+        1 -> "${bn}ম"
+        2 -> "${bn}য়"
+        3 -> "${bn}য়"
+        4 -> "${bn}র্থ"
+        5 -> "${bn}ম"
+        6 -> "${bn}ষ্ঠ"
+        7 -> "${bn}ম"
+        8 -> "${bn}ম"
+        9 -> "${bn}ম"
+        10 -> "${bn}ম"
+        else -> "${bn}তম"
+    }
 }
 
 private val bengaliDigits = charArrayOf('০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯')
@@ -233,11 +309,15 @@ fun normalizeBengaliDigitsToAscii(input: String): String = buildString(input.len
 fun shareMarksheetText(
     student: StudentEntity,
     examName: String,
-    results: List<ExamResultEntity>
+    results: List<ExamResultEntity>,
+    positionInfo: ExamPositionInfo? = null
 ): String {
     val totalObtained = results.sumOf { it.obtainedMarks }
     val totalFull = results.sumOf { it.fullMarks }
     val overallGrade = GradeCalculator.averageGpa(results)
+    val posLine = positionInfo?.let {
+        "মেধা অবস্থান: ${formatPositionBn(it.position)} স্থান (${it.totalStudents.toBengaliDigits()} জনের মধ্যে)\n"
+    }.orEmpty()
     val sb = StringBuilder()
     sb.appendLine("CBS Physics — পরীক্ষার নম্বরপত্র")
     sb.appendLine("━━━━━━━━━━━━━━━━━━")
@@ -252,7 +332,43 @@ fun shareMarksheetText(
     sb.appendLine("━━━━━━━━━━━━━━━━━━")
     sb.appendLine("মোট নম্বর: ${totalObtained.formatMarks()} / ${totalFull.formatMarks()}")
     sb.appendLine("জিপিএ: ${overallGrade.gpa.formatDecimalBn(2)} | গ্রেড: ${overallGrade.letter}")
+    if (posLine.isNotBlank()) sb.append(posLine)
     return sb.toString()
+}
+
+fun shareCombinedMarksheetText(
+    student: StudentEntity,
+    results: List<ExamResultEntity>,
+    positionInfo: ExamPositionInfo? = null
+): String {
+    val totalObtained = results.sumOf { it.obtainedMarks }
+    val totalFull = results.sumOf { it.fullMarks }
+    val overallGrade = GradeCalculator.averageGpa(results)
+    val examGroups = results.groupBy { it.examName }
+    return buildString {
+        appendLine("CBS Physics — সকল পরীক্ষার সম্মিলিত নম্বরপত্র")
+        appendLine("━━━━━━━━━━━━━━━━━━")
+        appendLine("শিক্ষার্থীর নাম: ${student.fullName}")
+        appendLine("শ্রেণি: ${student.className}${if (student.section.isNotBlank()) " (${student.section})" else ""} | রোল: ${student.rollNumber.toBengaliDigits()}")
+        appendLine("মোট পরীক্ষা: ${examGroups.size.toBengaliDigits()}টি")
+        appendLine("━━━━━━━━━━━━━━━━━━")
+        examGroups.forEach { (examName, exList) ->
+            val exObt = exList.sumOf { it.obtainedMarks }
+            val exFull = exList.sumOf { it.fullMarks }
+            val exGrade = GradeCalculator.averageGpa(exList)
+            appendLine("▸ $examName (${exObt.formatMarks()}/${exFull.formatMarks()}, ${exGrade.letter})")
+            exList.forEach { res ->
+                val g = GradeCalculator.evaluate(res.obtainedMarks, res.fullMarks)
+                appendLine("  • ${res.subject}: ${res.obtainedMarks.formatMarks()}/${res.fullMarks.formatMarks()} (${g.letter})")
+            }
+        }
+        appendLine("━━━━━━━━━━━━━━━━━━")
+        appendLine("সর্বমোট নম্বর: ${totalObtained.formatMarks()} / ${totalFull.formatMarks()} (${GradeCalculator.percentage(totalObtained, totalFull).roundToInt().toBengaliDigits()}%)")
+        appendLine("গড় জিপিএ: ${overallGrade.gpa.formatDecimalBn(2)} | গ্রেড: ${overallGrade.letter}")
+        if (positionInfo != null) {
+            appendLine("সম্মিলিত অবস্থান: ${formatPositionBn(positionInfo.position)} স্থান (${positionInfo.totalStudents.toBengaliDigits()} জনের মধ্যে)")
+        }
+    }
 }
 
 fun shareReceiptText(
@@ -344,6 +460,52 @@ fun buildResultSmsText(
     return "CBS Physics: ${student.fullName} ($examName) মোট নম্বর ${totalObtained.formatMarks()}/${totalFull.formatMarks()}, জিপিএ ${grade.gpa.formatDecimalBn(2)} (${grade.letter})।"
 }
 
+fun buildDailyResultSmsText(
+    student: StudentEntity,
+    examLabel: String,
+    results: List<ExamResultEntity>,
+    dateIso: String = DateHelper.todayIso(),
+    includeSubjects: Boolean = true,
+    attendanceStatusKey: String? = null,
+    teacherNote: String = ""
+): String {
+    val dateBn = DateHelper.formatDisplayBn(dateIso)
+    val totalObtained = results.sumOf { it.obtainedMarks }
+    val totalFull = results.sumOf { it.fullMarks }
+    val pct = GradeCalculator.percentage(totalObtained, totalFull).roundToInt()
+    val grade = GradeCalculator.averageGpa(results)
+    val subjectPart = if (includeSubjects && results.isNotEmpty()) {
+        results.joinToString(", ") { r ->
+            val sg = GradeCalculator.evaluate(r.obtainedMarks, r.fullMarks)
+            "${r.subject} ${r.obtainedMarks.formatMarks()}/${r.fullMarks.formatMarks()}(${sg.letter})"
+        }
+    } else ""
+    val attendancePart = when (attendanceStatusKey) {
+        AttendanceStatus.PRESENT.key -> "আজকের উপস্থিতি: উপস্থিত।"
+        AttendanceStatus.ABSENT.key -> "আজকের উপস্থিতি: অনুপস্থিত।"
+        AttendanceStatus.LATE.key -> "আজকের উপস্থিতি: বিলম্ব।"
+        AttendanceStatus.EXCUSED.key -> "আজকের উপস্থিতি: ছুটি।"
+        else -> ""
+    }
+    val notePart = teacherNote.trim()
+    return buildString {
+        append("CBS Physics — ফলাফল ($dateBn)\n")
+        append("${student.fullName} (${student.className}, রোল ${student.rollNumber.toBengaliDigits()})\n")
+        append("পরীক্ষা: $examLabel\n")
+        if (subjectPart.isNotBlank()) {
+            append("$subjectPart\n")
+        }
+        append("মোট: ${totalObtained.formatMarks()}/${totalFull.formatMarks()} (${pct.toBengaliDigits()}%), গ্রেড: ${grade.letter}, জিপিএ: ${grade.gpa.formatDecimalBn(2)}।")
+        if (attendancePart.isNotBlank()) {
+            append("\n$attendancePart")
+        }
+        if (notePart.isNotBlank()) {
+            append("\n$notePart")
+        }
+        append("\nযোগাযোগ: ${AcademicConstants.TEACHER_PHONE_DISPLAY}")
+    }
+}
+
 fun buildExamScheduleSmsText(schedule: ExamScheduleEntity): String {
     val dateBn = if (schedule.examDate.isNotBlank()) DateHelper.formatDisplayBn(schedule.examDate) else ""
     val classPart = schedule.className.ifBlank { "সকল শ্রেণি" }
@@ -404,111 +566,58 @@ sealed interface StudentLookupResult {
     data object VerificationFailed : StudentLookupResult
 }
 
-private fun normalizePhoneDigits(raw: String): String =
+fun normalizeStudentPhoneDigits(raw: String): String =
     normalizeBengaliDigitsToAscii(raw).filter { it.isDigit() }
 
-private fun normalizeRollToken(raw: String): String =
+fun normalizeStudentRollToken(raw: String): String =
     normalizeBengaliDigitsToAscii(raw.trim()).replace(Regex("[\\s\\-]"), "")
 
-fun matchesStudentVerification(student: StudentEntity, rawSecret: String): Boolean {
-    val cleanInput = normalizeBengaliDigitsToAscii(rawSecret.trim())
-        .replace(Regex("[\\s\\-+()]"), "")
-    if (cleanInput.isEmpty()) return false
-
-    // 1) Match Student ID (e.g., CBS-0001 or 1)
-    val parsedVerifyId = parseStudentIdInput(rawSecret)
-    if (parsedVerifyId != null && parsedVerifyId == student.id &&
-        (rawSecret.uppercase(Locale.US).contains("CBS") || rawSecret.contains("সিবিএস"))
-    ) {
-        return true
+fun isStudentPhoneMatch(studentPhoneRaw: String, inputPhoneRaw: String): Boolean {
+    val storedDigits = normalizeStudentPhoneDigits(studentPhoneRaw)
+    val inputDigits = normalizeStudentPhoneDigits(inputPhoneRaw)
+    if (storedDigits.length < 7 || inputDigits.length < 7) return false
+    return if (storedDigits.length >= 10 && inputDigits.length >= 10) {
+        storedDigits.takeLast(10) == inputDigits.takeLast(10)
+    } else {
+        storedDigits == inputDigits
     }
-
-    // 2) Match Roll Number (exact or numeric ignoring leading zeros)
-    val cleanRoll = normalizeRollToken(student.rollNumber)
-    if (cleanRoll.isNotEmpty()) {
-        if (cleanRoll.equals(cleanInput, ignoreCase = true)) return true
-        val rollNum = cleanRoll.toLongOrNull()
-        val inputNum = cleanInput.toLongOrNull()
-        if (rollNum != null && inputNum != null && rollNum == inputNum) return true
-    }
-
-    // 3) Match Guardian Phone (last 4 to 11 digits, forgiving BD +88 prefix & hyphens)
-    val phoneDigits = normalizePhoneDigits(student.guardianPhone)
-    val inputDigits = cleanInput.filter { it.isDigit() }
-    if (phoneDigits.length >= 4 && inputDigits.length in 4..phoneDigits.length) {
-        if (phoneDigits.endsWith(inputDigits)) return true
-    }
-    if (phoneDigits.length >= 10 && inputDigits.length >= 10 &&
-        phoneDigits.endsWith(inputDigits.takeLast(10))
-    ) {
-        return true
-    }
-
-    // 4) Match bare numeric student ID as fallback (e.g., student entered "1" for CBS-0001)
-    if (parsedVerifyId != null && parsedVerifyId == student.id && rawSecret.trim().all { it.isDigit() || it in bengaliDigits }) {
-        return true
-    }
-
-    return false
 }
 
+fun isStudentRollMatch(studentRollRaw: String, inputRollRaw: String): Boolean {
+    val cleanRoll = normalizeStudentRollToken(studentRollRaw)
+    val cleanInput = normalizeStudentRollToken(inputRollRaw)
+    if (cleanRoll.isEmpty() || cleanInput.isEmpty()) return false
+    if (cleanRoll.equals(cleanInput, ignoreCase = true)) return true
+    val rollNum = cleanRoll.toLongOrNull()
+    val inputNum = cleanInput.toLongOrNull()
+    return rollNum != null && inputNum != null && rollNum == inputNum
+}
+
+fun matchesStudentVerification(student: StudentEntity, rawSecret: String): Boolean {
+    return isStudentRollMatch(student.rollNumber, rawSecret)
+}
+
+/**
+ * Strictly requires BOTH the student's registered mobile number AND roll number.
+ * Never allows login using only a student ID, partial phone tail, or roll alone.
+ */
 fun findStudentForLogin(
     students: List<StudentEntity>,
-    identifierRaw: String,
-    verifyRaw: String
+    mobileRaw: String,
+    rollRaw: String
 ): StudentLookupResult {
     if (students.isEmpty()) return StudentLookupResult.NotFound
 
-    val idTrim = identifierRaw.trim()
-    val parsedId = parseStudentIdInput(idTrim)
-    val isExplicitCbsId = idTrim.uppercase(Locale.US).contains("CBS") || idTrim.contains("সিবিএস")
-    val phoneQueryDigits = normalizePhoneDigits(idTrim)
-    val rollQuery = normalizeRollToken(idTrim)
-    val rollQueryNum = rollQuery.toLongOrNull()
-
-    // Collect plausible candidates in priority order
-    val candidates = buildList<StudentEntity> {
-        // Explicit CBS-XXXX ID
-        if (isExplicitCbsId && parsedId != null) {
-            students.firstOrNull { it.id == parsedId }?.let { add(it) }
-        }
-        // Full/partial guardian phone (>= 7 digits)
-        if (phoneQueryDigits.length >= 7) {
-            val tail = phoneQueryDigits.takeLast(10)
-            students.forEach { st ->
-                val p = normalizePhoneDigits(st.guardianPhone)
-                if (p.length >= 7 && (p.endsWith(tail) || p.endsWith(phoneQueryDigits)) && none { it.id == st.id }) {
-                    add(st)
-                }
-            }
-        }
-        // Exact numeric/text Room ID
-        if (!isExplicitCbsId && parsedId != null) {
-            students.firstOrNull { it.id == parsedId }?.let { st ->
-                if (none { it.id == st.id }) add(st)
-            }
-        }
-        // Roll number match
-        if (rollQuery.isNotEmpty()) {
-            students.forEach { st ->
-                val r = normalizeRollToken(st.rollNumber)
-                val rNum = r.toLongOrNull()
-                val matchesRoll = r.equals(rollQuery, ignoreCase = true) ||
-                    (rollQueryNum != null && rNum != null && rollQueryNum == rNum)
-                if (matchesRoll && none { it.id == st.id }) {
-                    add(st)
-                }
-            }
-        }
+    val phoneDigits = normalizeStudentPhoneDigits(mobileRaw)
+    val rollToken = normalizeStudentRollToken(rollRaw)
+    if (phoneDigits.length < 7 || rollToken.isEmpty()) {
+        return StudentLookupResult.NotFound
     }
 
-    if (candidates.isEmpty()) return StudentLookupResult.NotFound
+    val phoneCandidates = students.filter { isStudentPhoneMatch(it.guardianPhone, mobileRaw) }
+    if (phoneCandidates.isEmpty()) return StudentLookupResult.NotFound
 
-    // Verify candidate(s)
-    val verified = candidates.firstOrNull { st ->
-        // Prevent verifying phone-with-same-phone? Only require a genuine match on roll, phone tail, or ID.
-        matchesStudentVerification(st, verifyRaw)
-    }
+    val verified = phoneCandidates.firstOrNull { isStudentRollMatch(it.rollNumber, rollRaw) }
     return if (verified != null) {
         StudentLookupResult.Matched(verified)
     } else {
@@ -526,7 +635,7 @@ fun buildStudentIdShareText(student: StudentEntity): String {
         appendLine("শ্রেণি: ${student.className}$sec | রোল: ${student.rollNumber.toBengaliDigits()}")
         appendLine("স্টুডেন্ট আইডি: $studentId")
         appendLine("━━━━━━━━━━━━━━━━━━")
-        appendLine("CBS Physics অ্যাপে 'শিক্ষার্থী' ট্যাবে গিয়ে আপনার আইডি ($studentId) এবং রোল নম্বর অথবা অভিভাবকের মোবাইলের শেষ ৪ সংখ্যা দিয়ে লগইন করুন।")
+        appendLine("CBS Physics অ্যাপে 'শিক্ষার্থী' ট্যাবে গিয়ে আপনার নিবন্ধিত মোবাইল নম্বর এবং রোল নম্বর (${student.rollNumber.toBengaliDigits()}) দিয়ে লগইন করুন।")
         appendLine("যোগাযোগ (কল/SMS): ${AcademicConstants.TEACHER_PHONE_DISPLAY}")
         appendLine("WhatsApp: ${AcademicConstants.TEACHER_WHATSAPP_URL}")
     }

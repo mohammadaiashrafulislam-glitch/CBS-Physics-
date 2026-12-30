@@ -3,6 +3,8 @@ package com.example
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -93,25 +95,39 @@ import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.ExportDataSheet
 import com.example.ui.screens.FeesScreen
 import com.example.ui.screens.OnlineAdmissionScreen
+import com.example.ui.screens.PublicOnlineAdmissionScreen
+import com.example.ui.screens.QuickLinksSheet
+import com.example.ui.screens.RecycleBinSheet
 import com.example.ui.screens.ResultsScreen
 import com.example.ui.screens.ShareStudentIdSheet
 import com.example.ui.screens.SmsComposerSheet
 import com.example.ui.screens.SmsGatewaySettingsSheet
 import com.example.ui.screens.SmsTemplateType
 import com.example.ui.screens.StudentDetailScreen
+import com.example.ui.screens.StudentDocumentsSheet
 import com.example.ui.screens.StudentFormSheet
 import com.example.ui.screens.StudentPortalLocalStore
 import com.example.ui.screens.StudentPortalScreen
 import com.example.ui.screens.StudentPortalSession
 import com.example.ui.screens.StudentsScreen
+import com.example.ui.screens.TeacherChatInboxSheet
+import com.example.data.cloud.AdmissionCloudRepository
+import com.example.data.cloud.FeedbackLocalStore
+import com.example.data.ai.configureAppCheck
 import com.example.ui.theme.PathshalaTheme
 import com.example.util.AcademicConstants
+import com.example.util.AppAuthManager
+import com.example.util.AppDeepLinks
+import com.example.util.AppIdleTimeoutManager
+import com.example.util.AppLinkDestination
 import com.example.util.AutoBackupManager
 import com.example.util.CustomClassesStore
 import com.example.util.DateHelper
 import com.example.util.ExportGenerator
 import com.example.util.FullBackupPayload
+import com.example.util.RecycleBinStore
 import com.example.util.SmsGatewayManager
+import com.example.util.StudentDocumentType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -156,24 +172,67 @@ enum class PathshalaTab(
 
 class MainActivity : ComponentActivity() {
     private var incomingCardUri by mutableStateOf<Uri?>(null)
+    private var incomingDeepLink by mutableStateOf<AppLinkDestination?>(null)
+    private var lastInteractionMs by mutableStateOf(0L)
+    private var sessionExpiredTick by mutableIntStateOf(0)
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        lastInteractionMs = SystemClock.elapsedRealtime()
+        AppIdleTimeoutManager.recordActivity(applicationContext)
+        if (AppIdleTimeoutManager.getConfig(applicationContext).enabled) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val cfg = AppIdleTimeoutManager.getConfig(applicationContext)
+        if (cfg.enabled && AppIdleTimeoutManager.isSessionExpired(applicationContext)) {
+            sessionExpiredTick += 1
+        } else {
+            lastInteractionMs = SystemClock.elapsedRealtime()
+            AppIdleTimeoutManager.recordActivity(applicationContext)
+            if (cfg.enabled) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private fun handleViewIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val data = intent.data ?: return
+        val deepLink = AppDeepLinks.parse(data)
+        if (deepLink != null) {
+            incomingDeepLink = deepLink
+        } else {
+            incomingCardUri = data
+        }
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.action == Intent.ACTION_VIEW) {
-            incomingCardUri = intent.data
-        }
+        handleViewIntent(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
+        AppIdleTimeoutManager.load(applicationContext)
+        lastInteractionMs = SystemClock.elapsedRealtime()
         enableEdgeToEdge()
-        if (intent?.action == Intent.ACTION_VIEW) {
-            incomingCardUri = intent?.data
-        }
+        handleViewIntent(intent)
 
         val db = PathshalaDatabase.getInstance(applicationContext)
         val repository = PathshalaRepository(db.pathshalaDao())
+        val recycleBinStore = RecycleBinStore(applicationContext)
+        val admissionCloudRepo = AdmissionCloudRepository(applicationContext)
 
         setContent {
             PathshalaTheme {
@@ -181,10 +240,13 @@ class MainActivity : ComponentActivity() {
                     factory = PathshalaViewModel.factory(
                         repository = repository,
                         initialCustomClasses = CustomClassesStore.load(applicationContext),
-                        onSaveCustomClasses = { list -> CustomClassesStore.save(applicationContext, list) }
+                        onSaveCustomClasses = { list -> CustomClassesStore.save(applicationContext, list) },
+                        recycleBinStore = recycleBinStore,
+                        admissionCloudRepo = admissionCloudRepo
                     )
                 )
                 val uiState by vm.uiState.collectAsStateWithLifecycle()
+                val timeoutConfig by AppIdleTimeoutManager.configFlow.collectAsStateWithLifecycle()
                 val localPayload = remember(
                     uiState.students,
                     uiState.attendance,
@@ -205,54 +267,156 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                var isUnlocked by remember { mutableStateOf(false) }
-                var activeStudentPortal by remember { mutableStateOf<StudentPortalSession?>(null) }
+                var isUnlocked by remember {
+                    mutableStateOf(AppAuthManager.isTeacherSessionActive(applicationContext))
+                }
+                var activeStudentPortal by remember {
+                    mutableStateOf(
+                        if (!isUnlocked) {
+                            StudentPortalLocalStore.loadActiveStudentSession(applicationContext)
+                        } else {
+                            null
+                        }
+                    )
+                }
                 var authInitialTab by remember { mutableIntStateOf(0) }
                 var incomingVersion by remember { mutableIntStateOf(0) }
                 var incomingStudentNotice by remember { mutableStateOf<String?>(null) }
+                var incomingTeacherNotice by remember { mutableStateOf<String?>(null) }
                 var incomingPrefillId by remember { mutableStateOf<String?>(null) }
 
-                val incomingUri = incomingCardUri
+                var pendingTeacherLink by remember { mutableStateOf<AppLinkDestination?>(null) }
+                var pendingTeacherLinkVersion by remember { mutableIntStateOf(0) }
+                var studentInitialTab by remember { mutableIntStateOf(0) }
+                var studentTabVersion by remember { mutableIntStateOf(0) }
+                var showPublicAdmission by remember { mutableStateOf(false) }
 
-                LaunchedEffect(incomingUri) {
-                    val uri = incomingUri ?: return@LaunchedEffect
-                    incomingCardUri = null
-                    val readRes = ExportGenerator.readTextFromUri(applicationContext, uri)
-                    val text = readRes.getOrNull() ?: return@LaunchedEffect
-                    val parsed = withContext(Dispatchers.Default) {
-                        ExportGenerator.parseFullBackupJson(text)
-                    }.getOrNull() ?: return@LaunchedEffect
-                    if (parsed.students.isNotEmpty()) {
-                        withContext(Dispatchers.IO) {
-                            StudentPortalLocalStore.saveCachedPayloadJson(
-                                context = applicationContext,
-                                jsonText = text,
-                                sourceLabel = "শিক্ষার্থী কার্ড"
-                            )
-                        }
-                        if (parsed.students.size == 1) {
-                            val single = parsed.students.first()
-                            activeStudentPortal = StudentPortalSession(
-                                student = single,
-                                attendance = parsed.attendance,
-                                results = parsed.results,
-                                payments = parsed.payments,
-                                examSchedules = parsed.examSchedules,
-                                classRoutines = parsed.classRoutines,
-                                sourceLabelBn = "শিক্ষার্থী কার্ড",
-                                refreshDriveUrl = StudentPortalLocalStore.getDriveUrl(applicationContext)
-                                    .takeIf { AutoBackupManager.isValidHttpsUrl(it) }
-                            )
+                val performAutoLogout: () -> Unit = {
+                    val minsBn = timeoutConfig.timeoutMinutes.toBengaliDigits()
+                    val msg = "$minsBn মিনিট নিষ্ক্রিয় থাকায় নিরাপত্তার জন্য অটো লগআউট হয়েছে।"
+                    var didLogout = false
+                    if (isUnlocked) {
+                        AppAuthManager.logoutTeacher(applicationContext)
+                        isUnlocked = false
+                        incomingTeacherNotice = "$msg আবার লগইন করুন।"
+                        didLogout = true
+                    }
+                    if (activeStudentPortal != null) {
+                        StudentPortalLocalStore.clearActiveStudentSession(applicationContext)
+                        activeStudentPortal = null
+                        incomingStudentNotice = "$msg আবার লগইন করুন।"
+                        didLogout = true
+                    }
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    AppIdleTimeoutManager.clearActivity(applicationContext)
+                    if (didLogout) {
+                        android.widget.Toast.makeText(
+                            applicationContext,
+                            msg,
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+
+                // Trigger auto-logout if app resumed after exceeding idle timeout (default: 10 minutes)
+                LaunchedEffect(sessionExpiredTick) {
+                    if (sessionExpiredTick > 0 && timeoutConfig.enabled) {
+                        if (isUnlocked || activeStudentPortal != null) {
+                            performAutoLogout()
                         } else {
+                            AppIdleTimeoutManager.recordActivity(applicationContext)
+                            lastInteractionMs = SystemClock.elapsedRealtime()
+                        }
+                    }
+                }
+
+                // Keep screen awake & session active while actively using the app;
+                // auto-logout ONLY after the configured idle period (default: 10 minutes).
+                LaunchedEffect(
+                    timeoutConfig.enabled,
+                    timeoutConfig.timeoutMinutes,
+                    lastInteractionMs,
+                    isUnlocked,
+                    activeStudentPortal
+                ) {
+                    if (!timeoutConfig.enabled) {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        return@LaunchedEffect
+                    }
+                    if (!isUnlocked && activeStudentPortal == null) {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        return@LaunchedEffect
+                    }
+                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    val timeoutMs = timeoutConfig.timeoutMinutes * 60_000L
+                    while (true) {
+                        val elapsed = SystemClock.elapsedRealtime() - lastInteractionMs
+                        val remaining = timeoutMs - elapsed
+                        if (remaining <= 0L) {
+                            performAutoLogout()
+                            break
+                        }
+                        delay(remaining.coerceAtMost(15_000L))
+                    }
+                }
+
+                val incomingUri = incomingCardUri
+                val deepLinkDest = incomingDeepLink
+
+                LaunchedEffect(deepLinkDest) {
+                    val dest = deepLinkDest ?: return@LaunchedEffect
+                    incomingDeepLink = null
+                    when {
+                        isUnlocked -> {
+                            showPublicAdmission = false
+                            pendingTeacherLink = dest
+                            pendingTeacherLinkVersion += 1
+                        }
+                        dest == AppLinkDestination.ADMISSION -> {
+                            showPublicAdmission = true
+                        }
+                        activeStudentPortal != null -> {
+                            if (dest.teacherOnly) {
+                                android.widget.Toast.makeText(
+                                    applicationContext,
+                                    "ডাটা এন্ট্রি লিংকটি শুধুমাত্র অনুমোদিত শিক্ষকের জন্য সংরক্ষিত।",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            } else {
+                                showPublicAdmission = false
+                                studentInitialTab = 1
+                                studentTabVersion += 1
+                            }
+                        }
+                        dest.teacherOnly -> {
+                            showPublicAdmission = false
+                            pendingTeacherLink = dest
+                            authInitialTab = 0
+                            incomingTeacherNotice = "ডাটা এন্ট্রি পাতায় প্রবেশ করতে অনুমোদিত শিক্ষক অ্যাকাউন্ট দিয়ে লগইন করুন।"
+                            incomingStudentNotice = null
+                            incomingVersion += 1
+                        }
+                        else -> {
+                            showPublicAdmission = false
+                            pendingTeacherLink = dest
                             authInitialTab = 1
-                            incomingPrefillId = null
-                            incomingStudentNotice = "শিক্ষার্থীদের তালিকা লোড হয়েছে (${parsed.students.size.toBengaliDigits()} জন)। এখন আপনার আইডি/রোল ও মোবাইলের শেষ ৪+ সংখ্যা দিয়ে প্রবেশ করুন।"
+                            incomingStudentNotice = if (dest == AppLinkDestination.MERIT) {
+                                "মেধা তালিকা ও ফলাফল দেখতে আপনার মোবাইল নম্বর এবং রোল নম্বর দিয়ে লগইন করুন।"
+                            } else {
+                                "ফলাফল দেখতে আপনার মোবাইল নম্বর এবং রোল নম্বর দিয়ে লগইন করুন।"
+                            }
+                            incomingTeacherNotice = null
                             incomingVersion += 1
                         }
                     }
                 }
 
+                LaunchedEffect(incomingUri) {
+                    incomingCardUri = null
+                }
+
                 val rootMode = when {
+                    showPublicAdmission -> "public_admission"
                     activeStudentPortal != null -> "student_portal"
                     isUnlocked -> "teacher_app"
                     else -> "auth_gate"
@@ -263,18 +427,38 @@ class MainActivity : ComponentActivity() {
                     label = "auth_gate_crossfade"
                 ) { mode ->
                     when (mode) {
+                        "public_admission" -> PublicOnlineAdmissionScreen(
+                            allClasses = uiState.allClasses,
+                            onBack = { showPublicAdmission = false }
+                        )
                         "student_portal" -> {
                             val session = activeStudentPortal
                             if (session != null) {
                                 StudentPortalScreen(
                                     initialSession = session,
-                                    onLogout = { activeStudentPortal = null }
+                                    initialTab = studentInitialTab,
+                                    tabVersion = studentTabVersion,
+                                    onLogout = {
+                                        AppIdleTimeoutManager.clearActivity(applicationContext)
+                                        StudentPortalLocalStore.clearActiveStudentSession(applicationContext)
+                                        activeStudentPortal = null
+                                        studentInitialTab = 0
+                                        pendingTeacherLink = null
+                                    }
                                 )
                             }
                         }
                         "teacher_app" -> PathshalaApp(
                             viewModel = vm,
-                            onLockApp = { isUnlocked = false }
+                            pendingDeepLink = pendingTeacherLink,
+                            pendingDeepLinkVersion = pendingTeacherLinkVersion,
+                            onDeepLinkHandled = { pendingTeacherLink = null },
+                            onLockApp = {
+                                AppIdleTimeoutManager.clearActivity(applicationContext)
+                                AppAuthManager.logoutTeacher(applicationContext)
+                                isUnlocked = false
+                                incomingTeacherNotice = null
+                            }
                         )
                         else -> AppAuthScreen(
                             localPayload = localPayload,
@@ -282,11 +466,35 @@ class MainActivity : ComponentActivity() {
                             initialTab = authInitialTab,
                             incomingVersion = incomingVersion,
                             incomingStudentNotice = incomingStudentNotice,
+                            incomingTeacherNotice = incomingTeacherNotice,
                             incomingPrefillId = incomingPrefillId,
-                            onUnlocked = { isUnlocked = true },
+                            onUnlocked = {
+                                lastInteractionMs = SystemClock.elapsedRealtime()
+                                AppIdleTimeoutManager.recordActivity(applicationContext)
+                                AppAuthManager.setTeacherSessionActive(applicationContext, true)
+                                StudentPortalLocalStore.clearActiveStudentSession(applicationContext)
+                                activeStudentPortal = null
+                                incomingTeacherNotice = null
+                                showPublicAdmission = false
+                                isUnlocked = true
+                                if (pendingTeacherLink != null) {
+                                    pendingTeacherLinkVersion += 1
+                                }
+                            },
                             onStudentAuthenticated = { session ->
+                                lastInteractionMs = SystemClock.elapsedRealtime()
+                                AppIdleTimeoutManager.recordActivity(applicationContext)
+                                StudentPortalLocalStore.saveActiveStudentSession(applicationContext, session)
+                                studentInitialTab = if (
+                                    pendingTeacherLink == AppLinkDestination.RESULTS ||
+                                    pendingTeacherLink == AppLinkDestination.MERIT
+                                ) 1 else 0
+                                studentTabVersion += 1
+                                pendingTeacherLink = null
+                                showPublicAdmission = false
                                 activeStudentPortal = session
-                            }
+                            },
+                            onOpenOnlineAdmission = { showPublicAdmission = true }
                         )
                     }
                 }
@@ -299,6 +507,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun PathshalaApp(
     viewModel: PathshalaViewModel,
+    pendingDeepLink: AppLinkDestination? = null,
+    pendingDeepLinkVersion: Int = 0,
+    onDeepLinkHandled: () -> Unit = {},
     onLockApp: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -325,11 +536,56 @@ private fun PathshalaApp(
     var showManageClasses by remember { mutableStateOf(false) }
     var showSmsGatewaySettings by remember { mutableStateOf(false) }
     var showTeacherContact by remember { mutableStateOf(false) }
+    var showFeedbackInbox by remember { mutableStateOf(false) }
+    var showQuickLinksSheet by remember { mutableStateOf(false) }
+    var showRecycleBinSheet by remember { mutableStateOf(false) }
+    var documentsRequest by remember { mutableStateOf<Triple<StudentEntity?, StudentDocumentType, String?>?>(null) }
+    val recycleBinEntries by viewModel.recycleBinEntries.collectAsStateWithLifecycle()
     var resultsInitialSubTab by remember { mutableIntStateOf(0) }
+    var resultsInitialCombinedMode by remember { mutableStateOf(false) }
     var resultsSubTabVersion by remember { mutableIntStateOf(0) }
     var statusRefreshTick by remember { mutableIntStateOf(0) }
+
+    val navigateToDeepLink: (AppLinkDestination) -> Unit = { dest ->
+        showOnlineAdmission = false
+        showClassRoutine = false
+        activeStudentDetailId = null
+        when (dest) {
+            AppLinkDestination.RESULTS -> {
+                resultsInitialSubTab = 0
+                resultsInitialCombinedMode = false
+                resultsSubTabVersion += 1
+                currentTab = PathshalaTab.RESULTS
+            }
+            AppLinkDestination.MERIT -> {
+                resultsInitialSubTab = 0
+                resultsInitialCombinedMode = true
+                resultsSubTabVersion += 1
+                currentTab = PathshalaTab.RESULTS
+            }
+            AppLinkDestination.DATA_ENTRY -> {
+                resultsInitialSubTab = 1
+                resultsInitialCombinedMode = false
+                resultsSubTabVersion += 1
+                currentTab = PathshalaTab.RESULTS
+            }
+            AppLinkDestination.ADMISSION -> {
+                showOnlineAdmission = true
+            }
+        }
+    }
+
+    LaunchedEffect(pendingDeepLink, pendingDeepLinkVersion) {
+        val dest = pendingDeepLink ?: return@LaunchedEffect
+        navigateToDeepLink(dest)
+        onDeepLinkHandled()
+    }
     val uiScope = rememberCoroutineScope()
     val context = LocalContext.current
+    var unreadFeedbackCount by remember { mutableIntStateOf(FeedbackLocalStore.unreadCount(context)) }
+    LaunchedEffect(showFeedbackInbox) {
+        unreadFeedbackCount = FeedbackLocalStore.unreadCount(context)
+    }
     val autoBackupState = remember(statusRefreshTick, showExportSheet, state.students.size) {
         AutoBackupManager.loadState(context)
     }
@@ -370,6 +626,36 @@ private fun PathshalaApp(
             // Queue background retry for when network becomes available
             AutoBackupManager.enqueueOneShotBackup(context, delayMillis = 5_000L)
         }
+    }
+
+    // Automatic debounced Firebase Cloud Sync whenever data changes (when teacher signed in with Google)
+    LaunchedEffect(
+        state.isLoaded,
+        state.students,
+        state.attendance,
+        state.results,
+        state.payments,
+        state.applications,
+        state.examSchedules,
+        state.classRoutines,
+        state.customClasses
+    ) {
+        if (!state.isLoaded) return@LaunchedEffect
+        if (com.google.firebase.auth.FirebaseAuth.getInstance().currentUser == null) return@LaunchedEffect
+        if (!com.example.data.cloud.CloudSyncPreferences.isAutoSyncEnabled(context)) return@LaunchedEffect
+        delay(2200L)
+        val cloudPayload = FullBackupPayload(
+            students = state.students,
+            attendance = state.attendance,
+            results = state.results,
+            payments = state.payments,
+            applications = state.applications,
+            examSchedules = state.examSchedules,
+            classRoutines = state.classRoutines,
+            customClasses = state.customClasses
+        )
+        com.example.data.cloud.CloudSyncRepository(context)
+            .pushWorkspaceAndPortals(cloudPayload, forceAll = false)
     }
 
     val openStudentForm: (StudentEntity?) -> Unit = { student ->
@@ -436,6 +722,7 @@ private fun PathshalaApp(
                 allClasses = state.allClasses,
                 viewModel = viewModel,
                 snackbarHostState = snackbarHostState,
+                initialTab = 1,
                 onBack = { showOnlineAdmission = false }
             )
         } else if (activeStudent != null) {
@@ -470,7 +757,14 @@ private fun PathshalaApp(
                 },
                 onDeleteResult = { viewModel.deleteResult(it) },
                 onDeletePayment = { viewModel.deletePayment(it) },
-                onShareStudentId = { shareIdStudent = activeStudent }
+                onShareStudentId = { shareIdStudent = activeStudent },
+                allStudents = state.students,
+                onDeleteExamResults = { examName ->
+                    viewModel.deleteResultsForStudentExam(activeStudent.id, examName)
+                },
+                onOpenDocuments = { docType, examName ->
+                    documentsRequest = Triple(activeStudent, docType, examName)
+                }
             )
         } else {
             Row(modifier = Modifier.fillMaxSize()) {
@@ -597,7 +891,7 @@ private fun PathshalaApp(
                                     },
                                     onOpenClassRoutine = { showClassRoutine = true },
                                     onOpenExamSchedule = {
-                                        resultsInitialSubTab = 1
+                                        resultsInitialSubTab = 2
                                         resultsSubTabVersion += 1
                                         currentTab = PathshalaTab.RESULTS
                                     },
@@ -616,7 +910,15 @@ private fun PathshalaApp(
                                     onOpenSmsGatewaySettings = { showSmsGatewaySettings = true },
                                     onOpenBackupExport = { showExportSheet = true },
                                     onOpenTeacherContact = { showTeacherContact = true },
-                                    onLockApp = onLockApp
+                                    onLockApp = onLockApp,
+                                    unreadFeedbackCount = unreadFeedbackCount,
+                                    onOpenFeedbackInbox = { showFeedbackInbox = true },
+                                    onOpenQuickLinks = { showQuickLinksSheet = true },
+                                    recycleBinCount = recycleBinEntries.size,
+                                    onOpenRecycleBin = { showRecycleBinSheet = true },
+                                    onOpenDocuments = {
+                                        documentsRequest = Triple(null, StudentDocumentType.MARKSHEET, null)
+                                    }
                                 )
                             },
                             colors = TopAppBarDefaults.topAppBarColors(
@@ -697,7 +999,7 @@ private fun PathshalaApp(
                                     onOpenAdmissionClick = { showOnlineAdmission = true },
                                     onOpenClassRoutineClick = { showClassRoutine = true },
                                     onOpenExamScheduleClick = {
-                                        resultsInitialSubTab = 1
+                                        resultsInitialSubTab = 2
                                         resultsSubTabVersion += 1
                                         currentTab = PathshalaTab.RESULTS
                                     },
@@ -711,7 +1013,12 @@ private fun PathshalaApp(
                                     },
                                     onNavigateToFees = { currentTab = PathshalaTab.FEES },
                                     isAutoBackupActive = autoBackupState.enabled && autoBackupState.hasAnyAutoTarget,
-                                    isSmsGatewayReady = smsGatewayReady
+                                    isSmsGatewayReady = smsGatewayReady,
+                                    unreadChatCount = unreadFeedbackCount,
+                                    onOpenChatInbox = { showFeedbackInbox = true },
+                                    onOpenDocuments = {
+                                        documentsRequest = Triple(null, StudentDocumentType.MARKSHEET, null)
+                                    }
                                 )
                                 PathshalaTab.STUDENTS -> StudentsScreen(
                                     state = state,
@@ -773,8 +1080,13 @@ private fun PathshalaApp(
                                             template = SmsTemplateType.CUSTOM
                                         )
                                     },
+                                    onOpenSmsGatewaySettings = { showSmsGatewaySettings = true },
                                     initialSubTab = resultsInitialSubTab,
-                                    subTabVersion = resultsSubTabVersion
+                                    initialCombinedMode = resultsInitialCombinedMode,
+                                    subTabVersion = resultsSubTabVersion,
+                                    onOpenQuickLinks = { showQuickLinksSheet = true },
+                                    recycleBinCount = recycleBinEntries.size,
+                                    onOpenRecycleBin = { showRecycleBinSheet = true }
                                 )
                                 PathshalaTab.FEES -> FeesScreen(
                                     state = state,
@@ -896,6 +1208,9 @@ private fun PathshalaApp(
             onRestoreBackupJson = { jsonText, onComplete ->
                 viewModel.restoreBackupJson(jsonText, onComplete)
             },
+            onRestoreCloudPayload = { payload, onComplete ->
+                viewModel.restoreBackupPayload(payload, onComplete)
+            },
             onLockApp = {
                 showExportSheet = false
                 onLockApp()
@@ -975,5 +1290,45 @@ private fun PathshalaApp(
 
     if (showTeacherContact) {
         TeacherContactDialog(onDismiss = { showTeacherContact = false })
+    }
+
+    if (showFeedbackInbox) {
+        TeacherChatInboxSheet(
+            onDismiss = {
+                showFeedbackInbox = false
+                unreadFeedbackCount = FeedbackLocalStore.unreadCount(context)
+            },
+            onUnreadCountChanged = { unreadFeedbackCount = it }
+        )
+    }
+
+    if (showQuickLinksSheet) {
+        QuickLinksSheet(
+            onOpenDestination = { dest -> navigateToDeepLink(dest) },
+            onDismiss = { showQuickLinksSheet = false }
+        )
+    }
+
+    if (showRecycleBinSheet) {
+        RecycleBinSheet(
+            entries = recycleBinEntries,
+            onRestore = { entry -> viewModel.restoreFromRecycleBin(entry) },
+            onDeleteForever = { id -> viewModel.deleteForeverFromRecycleBin(id) },
+            onEmptyAll = { viewModel.emptyRecycleBin() },
+            onDismiss = { showRecycleBinSheet = false }
+        )
+    }
+
+    val activeDocReq = documentsRequest
+    if (activeDocReq != null) {
+        StudentDocumentsSheet(
+            students = state.students,
+            attendance = state.attendance,
+            results = state.results,
+            initialStudent = activeDocReq.first,
+            initialDocType = activeDocReq.second,
+            initialExamName = activeDocReq.third,
+            onDismiss = { documentsRequest = null }
+        )
     }
 }

@@ -22,9 +22,11 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.EventNote
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.HowToReg
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Sms
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,10 +66,12 @@ fun SmartSystemStatusStrip(
     isSmsGatewayReady: Boolean,
     pendingAdmissionsCount: Int,
     todayClassesCount: Int,
+    unreadChatCount: Int = 0,
     onBackupClick: () -> Unit,
     onSmsGatewayClick: () -> Unit,
     onAdmissionClick: () -> Unit,
     onRoutineClick: () -> Unit,
+    onChatClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -77,30 +81,24 @@ fun SmartSystemStatusStrip(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         StatusPillChip(
-            label = if (isAutoBackupActive) "ড্রাইভ ব্যাকআপ চালু" else "ব্যাকআপ সেটআপ",
-            icon = if (isAutoBackupActive) Icons.Outlined.CloudDone else Icons.Outlined.CloudSync,
-            active = isAutoBackupActive,
-            iconTint = if (isAutoBackupActive) IconGreen else IconSky,
-            activeBg = StatusPaidBgLight,
-            activeFg = IconGreen,
-            testTag = "smart_chip_backup",
-            onClick = onBackupClick
-        )
-        StatusPillChip(
-            label = if (isSmsGatewayReady) "SMS গেটওয়ে চালু" else "SMS গেটওয়ে",
-            icon = Icons.Outlined.Key,
-            active = isSmsGatewayReady,
-            iconTint = IconAmber,
-            activeBg = IconAmber.copy(alpha = 0.16f),
-            activeFg = IconAmber,
-            testTag = "smart_chip_sms_gateway",
-            onClick = onSmsGatewayClick
+            label = if (unreadChatCount > 0) {
+                "নতুন চ্যাট (${unreadChatCount.toBengaliDigits()})"
+            } else {
+                "শিক্ষার্থী চ্যাট"
+            },
+            icon = Icons.Outlined.Forum,
+            active = unreadChatCount > 0,
+            iconTint = IconEmerald,
+            activeBg = IconEmerald.copy(alpha = 0.16f),
+            activeFg = IconEmerald,
+            testTag = "smart_chip_chat",
+            onClick = onChatClick
         )
         StatusPillChip(
             label = if (pendingAdmissionsCount > 0) {
                 "নতুন ভর্তি (${pendingAdmissionsCount.toBengaliDigits()})"
             } else {
-                "অনলাইন ভর্তি"
+                "ভর্তি অনুমোদন"
             },
             icon = Icons.Outlined.HowToReg,
             active = pendingAdmissionsCount > 0,
@@ -123,6 +121,26 @@ fun SmartSystemStatusStrip(
             activeFg = IconIndigo,
             testTag = "smart_chip_routine",
             onClick = onRoutineClick
+        )
+        StatusPillChip(
+            label = if (isAutoBackupActive) "ড্রাইভ ব্যাকআপ চালু" else "ব্যাকআপ সেটআপ",
+            icon = if (isAutoBackupActive) Icons.Outlined.CloudDone else Icons.Outlined.CloudSync,
+            active = isAutoBackupActive,
+            iconTint = if (isAutoBackupActive) IconGreen else IconSky,
+            activeBg = StatusPaidBgLight,
+            activeFg = IconGreen,
+            testTag = "smart_chip_backup",
+            onClick = onBackupClick
+        )
+        StatusPillChip(
+            label = if (isSmsGatewayReady) "SMS গেটওয়ে চালু" else "SMS গেটওয়ে",
+            icon = Icons.Outlined.Key,
+            active = isSmsGatewayReady,
+            iconTint = IconAmber,
+            activeBg = IconAmber.copy(alpha = 0.16f),
+            activeFg = IconAmber,
+            testTag = "smart_chip_sms_gateway",
+            onClick = onSmsGatewayClick
         )
     }
 }
@@ -375,6 +393,9 @@ fun DigitalHubGrid(
     onOpenAdmission: () -> Unit,
     onOpenSms: () -> Unit,
     onOpenBackup: () -> Unit,
+    unreadChatCount: Int = 0,
+    onOpenChat: () -> Unit = {},
+    onOpenDocuments: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -386,6 +407,43 @@ fun DigitalHubGrid(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             HubGridTile(
+                title = "শিক্ষার্থী চ্যাট",
+                subtitle = if (unreadChatCount > 0) "${unreadChatCount.toBengaliDigits()}টি নতুন বার্তা" else "সরাসরি কথোপকথন",
+                badge = if (unreadChatCount > 0) "${unreadChatCount.toBengaliDigits()}" else null,
+                badgeIsAlert = unreadChatCount > 0,
+                icon = Icons.Outlined.Forum,
+                accentColor = IconEmerald,
+                testTag = "dashboard_chat_inbox_button",
+                onClick = onOpenChat,
+                modifier = Modifier.weight(1f)
+            )
+            HubGridTile(
+                title = "ভর্তি অনুমোদন",
+                subtitle = if (pendingAdmissionsCount > 0) "${pendingAdmissionsCount.toBengaliDigits()}টি আবেদন অপেক্ষমাণ" else "সব আবেদন দেখুন ও অনুমোদন",
+                badge = if (pendingAdmissionsCount > 0) "${pendingAdmissionsCount.toBengaliDigits()}" else null,
+                badgeIsAlert = pendingAdmissionsCount > 0,
+                icon = Icons.Outlined.HowToReg,
+                accentColor = IconPink,
+                testTag = "dashboard_online_admission_button",
+                onClick = onOpenAdmission,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            HubGridTile(
+                title = "মার্কশিট ও সনদ",
+                subtitle = "প্রিন্ট, প্রত্যয়ন ও সার্টিফিকেট",
+                badge = null,
+                icon = Icons.Outlined.WorkspacePremium,
+                accentColor = IconViolet,
+                testTag = "dashboard_documents_button",
+                onClick = onOpenDocuments,
+                modifier = Modifier.weight(1f)
+            )
+            HubGridTile(
                 title = "ক্লাস রুটিন",
                 subtitle = if (todayClassesCount > 0) "আজ ${todayClassesCount.toBengaliDigits()}টি ক্লাস" else "সাপ্তাহিক সময়সূচি",
                 badge = if (todayClassesCount > 0) "আজ" else null,
@@ -393,17 +451,6 @@ fun DigitalHubGrid(
                 accentColor = IconIndigo,
                 testTag = "dashboard_class_routine_button",
                 onClick = onOpenRoutine,
-                modifier = Modifier.weight(1f)
-            )
-            HubGridTile(
-                title = "অনলাইন ভর্তি",
-                subtitle = if (pendingAdmissionsCount > 0) "${pendingAdmissionsCount.toBengaliDigits()}টি আবেদন অপেক্ষমাণ" else "নতুন আবেদন ও ফরম",
-                badge = if (pendingAdmissionsCount > 0) "${pendingAdmissionsCount.toBengaliDigits()}" else null,
-                badgeIsAlert = pendingAdmissionsCount > 0,
-                icon = Icons.Outlined.HowToReg,
-                accentColor = IconPink,
-                testTag = "dashboard_online_admission_button",
-                onClick = onOpenAdmission,
                 modifier = Modifier.weight(1f)
             )
         }

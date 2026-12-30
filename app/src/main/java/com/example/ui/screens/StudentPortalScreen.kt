@@ -35,10 +35,13 @@ import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Grade
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Sms
@@ -120,6 +123,9 @@ import com.example.util.AutoBackupManager
 import com.example.util.DateHelper
 import com.example.util.ExportGenerator
 import com.example.util.GradeCalculator
+import com.example.util.StudentDocumentConfigStore
+import com.example.util.StudentDocumentPdfHelper
+import com.example.util.StudentDocumentType
 import com.example.util.buildFullStudentReportCardText
 import com.example.util.buildStudentIdShareText
 import com.example.util.displayStudentId
@@ -140,7 +146,9 @@ data class StudentPortalSession(
     val examSchedules: List<ExamScheduleEntity>,
     val classRoutines: List<ClassRoutineEntity> = emptyList(),
     val sourceLabelBn: String,
-    val refreshDriveUrl: String? = null
+    val refreshDriveUrl: String? = null,
+    val refreshCloudHash: String? = null,
+    val teacherOwnerUid: String? = null
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -148,18 +156,28 @@ data class StudentPortalSession(
 fun StudentPortalScreen(
     initialSession: StudentPortalSession,
     onLogout: () -> Unit,
+    initialTab: Int = 0,
+    tabVersion: Int = 0,
     modifier: Modifier = Modifier
 ) {
-    BackHandler { onLogout() }
-
     val context = LocalContext.current
+    val activity = context as? android.app.Activity
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
     var session by remember(initialSession) { mutableStateOf(initialSession) }
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember(initialTab, tabVersion) { mutableIntStateOf(initialTab.coerceIn(0, 4)) }
+
+    BackHandler {
+        if (selectedTab != 0) {
+            selectedTab = 0
+        } else {
+            activity?.moveTaskToBack(true)
+        }
+    }
     var isRefreshing by remember { mutableStateOf(false) }
     var showPortalMenu by remember { mutableStateOf(false) }
+    var showFeedbackSheet by remember { mutableStateOf(false) }
 
     val student = session.student
     val studentIdCode = remember(student.id) { student.displayStudentId() }
@@ -223,34 +241,63 @@ fun StudentPortalScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = { showFeedbackSheet = true },
+                        modifier = Modifier.testTag("student_portal_topbar_chat_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Forum,
+                            contentDescription = stringResource(R.string.feedback_send_title),
+                            tint = IconPink
+                        )
+                    }
                     val driveUrl = session.refreshDriveUrl
+                    val cloudHash = session.refreshCloudHash
+                    val canRefresh = !cloudHash.isNullOrBlank() || !driveUrl.isNullOrBlank()
                     val runRefresh: () -> Unit = {
-                        if (!driveUrl.isNullOrBlank() && !isRefreshing) {
+                        if (canRefresh && !isRefreshing) {
                             isRefreshing = true
                             scope.launch {
-                                val res = AutoBackupManager.fetchLatestFromAppsScript(driveUrl)
-                                val payload = res.getOrNull()?.let {
-                                    ExportGenerator.parseFullBackupJson(it).getOrNull()
+                                if (!cloudHash.isNullOrBlank() && com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null) {
+                                    val cloudRes = com.example.data.cloud.CloudSyncRepository(context)
+                                        .refreshStudentPortalByHash(cloudHash)
+                                    val refreshed = cloudRes.getOrNull()
+                                    isRefreshing = false
+                                    if (refreshed != null) {
+                                        session = refreshed
+                                        snackbarHostState.showSnackbar("ক্লাউড থেকে সর্বশেষ তথ্য হালনাগাদ হয়েছে")
+                                    } else {
+                                        snackbarHostState.showSnackbar("হালনাগাদ করা যায়নি। ইন্টারনেট সংযোগ যাচাই করুন।")
+                                    }
+                                    return@launch
                                 }
-                                val refreshedStudent = payload?.students?.firstOrNull { it.id == student.id }
-                                isRefreshing = false
-                                if (payload != null && refreshedStudent != null) {
-                                    session = session.copy(
-                                        student = refreshedStudent,
-                                        attendance = payload.attendance,
-                                        results = payload.results,
-                                        payments = payload.payments,
-                                        examSchedules = payload.examSchedules,
-                                        classRoutines = payload.classRoutines
-                                    )
-                                    snackbarHostState.showSnackbar("সর্বশেষ তথ্য হালনাগাদ হয়েছে")
+                                if (!driveUrl.isNullOrBlank()) {
+                                    val res = AutoBackupManager.fetchLatestFromAppsScript(driveUrl)
+                                    val payload = res.getOrNull()?.let {
+                                        ExportGenerator.parseFullBackupJson(it).getOrNull()
+                                    }
+                                    val refreshedStudent = payload?.students?.firstOrNull { it.id == student.id }
+                                    isRefreshing = false
+                                    if (payload != null && refreshedStudent != null) {
+                                        session = session.copy(
+                                            student = refreshedStudent,
+                                            attendance = payload.attendance,
+                                            results = payload.results,
+                                            payments = payload.payments,
+                                            examSchedules = payload.examSchedules,
+                                            classRoutines = payload.classRoutines
+                                        )
+                                        snackbarHostState.showSnackbar("সর্বশেষ তথ্য হালনাগাদ হয়েছে")
+                                    } else {
+                                        snackbarHostState.showSnackbar("হালনাগাদ করা যায়নি। ইন্টারনেট বা লিংক যাচাই করুন।")
+                                    }
                                 } else {
-                                    snackbarHostState.showSnackbar("হালনাগাদ করা যায়নি। ইন্টারনেট বা লিংক যাচাই করুন।")
+                                    isRefreshing = false
                                 }
                             }
                         }
                     }
-                    if (!driveUrl.isNullOrBlank()) {
+                    if (canRefresh) {
                         IconButton(
                             onClick = runRefresh,
                             modifier = Modifier.testTag("student_portal_refresh_button")
@@ -399,6 +446,13 @@ fun StudentPortalScreen(
                                     onClick = { showPortalMenu = false; runRefresh() }
                                 )
                             }
+                            com.example.ui.components.OverflowItem(
+                                label = stringResource(R.string.feedback_send_title),
+                                icon = Icons.Outlined.Forum,
+                                iconColor = IconPink,
+                                testTag = "student_menu_feedback",
+                                onClick = { showPortalMenu = false; showFeedbackSheet = true }
+                            )
                             HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
                             com.example.ui.components.MenuSectionLabel(
                                 stringResource(R.string.menu_section_account),
@@ -422,6 +476,16 @@ fun StudentPortalScreen(
                                 onClick = {
                                     showPortalMenu = false
                                     ShareHelper.openExternalUrl(context, AcademicConstants.TEACHER_WHATSAPP_URL)
+                                }
+                            )
+                            com.example.ui.components.OverflowItem(
+                                label = stringResource(R.string.menu_item_facebook_page),
+                                icon = Icons.Outlined.Language,
+                                iconColor = IconRoyalBlue,
+                                testTag = "student_menu_facebook_page",
+                                onClick = {
+                                    showPortalMenu = false
+                                    ShareHelper.openExternalUrl(context, AcademicConstants.TEACHER_FACEBOOK_URL)
                                 }
                             )
                             com.example.ui.components.OverflowItem(
@@ -499,7 +563,8 @@ fun StudentPortalScreen(
                         attendance = studentAttendance,
                         results = studentResults,
                         payments = studentPayments,
-                        upcomingExamsCount = studentSchedules.count { it.examDate >= DateHelper.todayIso() }
+                        upcomingExamsCount = studentSchedules.count { it.examDate >= DateHelper.todayIso() },
+                        onSendFeedback = { showFeedbackSheet = true }
                     )
                     1 -> PortalResultsTab(
                         student = student,
@@ -532,6 +597,14 @@ fun StudentPortalScreen(
             }
         }
     }
+
+    if (showFeedbackSheet) {
+        StudentChatSheet(
+            student = student,
+            teacherOwnerUid = session.teacherOwnerUid,
+            onDismiss = { showFeedbackSheet = false }
+        )
+    }
 }
 
 @Composable
@@ -540,7 +613,8 @@ private fun PortalProfileTab(
     attendance: List<AttendanceEntity>,
     results: List<ExamResultEntity>,
     payments: List<FeePaymentEntity>,
-    upcomingExamsCount: Int
+    upcomingExamsCount: Int,
+    onSendFeedback: () -> Unit = {}
 ) {
     val (y, m) = remember { DateHelper.currentYearMonth() }
     val presentCount = attendance.count {
@@ -622,6 +696,59 @@ private fun PortalProfileTab(
 
         item {
             TeacherContactCard()
+        }
+
+        item {
+            Surface(
+                onClick = onSendFeedback,
+                shape = RoundedCornerShape(16.dp),
+                color = IconPink.copy(alpha = 0.10f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(
+                        1.dp,
+                        IconPink.copy(alpha = 0.35f),
+                        RoundedCornerShape(16.dp)
+                    )
+                    .testTag("student_portal_feedback_button")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = IconPink.copy(alpha = 0.16f),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.Forum,
+                                contentDescription = stringResource(R.string.feedback_send_title),
+                                tint = IconPink,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.feedback_send_title),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "পড়াশোনা, ফলাফল বা যেকোনো প্রশ্ন সরাসরি শিক্ষকের সাথে চ্যাট করুন (ব্যক্তিগত)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
 
         item {
@@ -812,6 +939,37 @@ private fun PortalResultsTab(
                                         containerColor = if (grade.isPass) StatusPaidBgLight else StatusDueBgLight,
                                         contentColor = if (grade.isPass) StatusPresentColor else StatusAbsentColor
                                     )
+                                    val portalContext = LocalContext.current
+                                    IconButton(
+                                        onClick = {
+                                            val config = StudentDocumentConfigStore.getConfig(portalContext)
+                                            val serial = StudentDocumentConfigStore.formatSerialNumber(
+                                                config.nextSerialNumber,
+                                                StudentDocumentType.MARKSHEET.serialPrefix
+                                            )
+                                            val html = StudentDocumentPdfHelper.buildIndividualMarksheetHtml(
+                                                student = student,
+                                                examTitle = examName,
+                                                results = examResults,
+                                                positionInfo = null,
+                                                config = config,
+                                                serialNo = serial
+                                            )
+                                            StudentDocumentPdfHelper.printStudentDocument(
+                                                context = portalContext,
+                                                html = html,
+                                                jobTitle = "${student.fullName}_${examName}_মার্কশিট",
+                                                isLandscape = false
+                                            )
+                                        },
+                                        modifier = Modifier.testTag("portal_print_exam_$examName")
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.Print,
+                                            contentDescription = "মার্কশিট প্রিন্ট / PDF",
+                                            tint = IconEmerald
+                                        )
+                                    }
                                     IconButton(onClick = { onShareExam(examName, examResults) }) {
                                         Icon(
                                             Icons.Outlined.Share,
